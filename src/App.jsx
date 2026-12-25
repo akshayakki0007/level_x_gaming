@@ -745,6 +745,58 @@ function Footer() {
   )
 }
 
+// Cookie consent popup. The choice is kept in this browser ('all', 'declined' or 'necessary').
+// The site sets no tracking cookies today; read getCookieChoice() before adding analytics later.
+const COOKIE_KEY = 'levelx-cookie-choice'
+function getCookieChoice() {
+  try { return localStorage.getItem(COOKIE_KEY) } catch { return null }
+}
+
+function CookieConsent() {
+  const [show, setShow] = useState(false)
+  const [privacy, setPrivacy] = useState(false)
+  useEffect(() => {
+    if (getCookieChoice()) return
+    const t = setTimeout(() => setShow(true), 800)
+    return () => clearTimeout(t)
+  }, [])
+  useEffect(() => {
+    if (!privacy) return
+    const onKey = (e) => { if (e.key === 'Escape') setPrivacy(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [privacy])
+  const choose = (value) => {
+    try { localStorage.setItem(COOKIE_KEY, value) } catch { /* private mode: just close */ }
+    setShow(false)
+  }
+  return (
+    <>
+      {show && (
+        <div className="cookie" role="dialog" aria-live="polite" aria-label="Cookie consent">
+          <p>We use cookies to run the site. <button type="button" className="cookie-link" onClick={() => setPrivacy(true)}>Privacy</button></p>
+          <div className="cookie-btns">
+            <button type="button" className="cookie-btn cookie-accept" onClick={() => choose('all')}>Accept</button>
+            <button type="button" className="cookie-btn cookie-decline" onClick={() => choose('declined')}>Decline</button>
+          </div>
+          <button type="button" className="cookie-necessary" onClick={() => choose('necessary')}>Allow necessary only</button>
+        </div>
+      )}
+      {privacy && (
+        <div className="privacy-backdrop" onClick={() => setPrivacy(false)}>
+          <div className="privacy" role="dialog" aria-modal="true" aria-labelledby="privacy-title" onClick={(e) => e.stopPropagation()}>
+            <button type="button" className="privacy-close" aria-label="Close" onClick={() => setPrivacy(false)}>×</button>
+            <h3 id="privacy-title">Privacy</h3>
+            <p>This website only keeps what it needs to work, such as your cookie choice, which is saved in your own browser.</p>
+            <p>We don&apos;t use advertising or tracking cookies, and we don&apos;t sell or share your information.</p>
+            <p>Questions? Email us at <a href={`mailto:${EMAIL}`}>{EMAIL}</a> or call <a href={PHONE_HREF}>{PHONE}</a>.</p>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}
+
 export default function App() {
   const [priceTab, setPriceTab] = useState('ps4')
 
@@ -815,6 +867,7 @@ export default function App() {
       </main>
       <Footer />
       <BackToTop />
+      <CookieConsent />
     </>
   )
 }
