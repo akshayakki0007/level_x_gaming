@@ -64,10 +64,10 @@ function Icon({ name, className = 'icon' }) {
 }
 
 const EXPERIENCES = [
-  { title: 'PlayStation 4', text: 'Classic PS4 setups for all-time favourites like GTA V, FIFA 23 and Tekken 7.', price: 'From ₹100 / hour', img: '/images/contact.jpg', tab: 'ps4' },
-  { title: 'PlayStation 5', text: '55" 4K TV and up to four DualSense controllers. FC 25 matches and fighting games.', price: 'From ₹150 / hour', img: '/images/intro.jpg', tab: 'ps5' },
-  { title: 'Racing Simulators', text: 'Logitech G29 cockpits with force feedback wheels, floor pedals and a racing bucket seat.', price: 'From ₹120 / hour', img: '/images/mission.jpg', tab: 'g29' },
-  { title: 'Tournaments', text: 'Weekend FC 25, Tekken 8 and Street Fighter 6 cups with prizes, announced on Instagram.', price: 'Coming soon', img: '/images/about.jpg', link: 'instagram' },
+  { title: 'PlayStation 4', text: 'Enjoy favourite PlayStation games with smooth gameplay and an exciting multiplayer experience.', price: 'From ₹100 / hour', img: '/images/contact.jpg', tab: 'ps4' },
+  { title: 'PlayStation 5', text: 'Experience next-generation gaming with stunning graphics, responsive gameplay and immersive entertainment.', price: 'From ₹150 / hour', img: '/images/intro.jpg', tab: 'ps5' },
+  { title: 'Racing Simulators', text: 'Get behind the wheel with Logitech G29 steering wheels, responsive pedals and immersive driving simulations.', price: 'From ₹120 / hour', img: '/images/mission.jpg', tab: 'g29' },
+  { title: 'Gaming Tournaments', text: 'Challenge friends, compete with other players and show off your skills in exciting gaming competitions.', price: 'Coming soon', img: '/images/about.jpg', link: 'instagram' },
 ]
 
 const COMBOS = [
@@ -107,16 +107,16 @@ const PLATFORMS = [
 const TOTAL_TITLES = new Set(PLATFORMS.flatMap((p) => p.games.map((g) => g[0]))).size
 
 const WHY = [
-  { icon: 'pad', text: 'Ultimate Gaming Performance' },
-  { icon: 'tv', text: 'Immersive 4K Gaming Displays' },
-  { icon: 'wheel', text: 'Racing steering wheel and pedal set' },
-  { icon: 'food', text: 'Food and drinks available' },
+  { icon: 'pad', text: 'Ultimate Gaming Performance', desc: 'Powerful consoles and smooth gameplay for an exceptional gaming experience.' },
+  { icon: 'tv', text: 'Immersive 4K Gaming Displays', desc: 'Stunning visuals, vibrant colours and incredible detail on large screens.' },
+  { icon: 'wheel', text: 'Racing steering wheel and pedal set', desc: 'Feel every turn and experience the thrill of virtual racing.' },
+  { icon: 'food', text: 'Food and drinks available', desc: 'Take a break between games and enjoy refreshments with friends.' },
 ]
 
 const LOUNGE = [
-  { label: 'PS4 Zone', img: '/images/vision-2.jpg', text: 'Classic PlayStation 4 setups with all-time favourite games.' },
-  { label: 'PS5 Zone', img: '/images/vision-1.jpg', text: 'Big 4K screens and comfy seating for couch co-op.' },
-  { label: 'Racing Zone', img: '/images/mission.jpg', text: 'Logitech G29 cockpits with force feedback wheels and floor pedals.' },
+  { label: 'PS4 Gaming Zone', img: '/images/vision-2.jpg', text: 'Enjoy multiplayer classics and your favourite PlayStation games.' },
+  { label: 'PS5 Gaming Zone', img: '/images/vision-1.jpg', text: 'Experience next-generation gaming and premium entertainment.' },
+  { label: 'Racing Zone', img: '/images/mission.jpg', text: 'Get behind the wheel and experience the excitement of virtual racing.' },
 ]
 
 const MENU = {
@@ -173,7 +173,7 @@ const CONSOLES = {
     specs: '4K HDR Displays • DualSense Wireless Controllers • Multiplayer Party & Co-Op', book: 'Book PS5',
   },
   ps4: {
-    rates: PS4_RATES, badge: 'PS4 Zone', badgeText: '₹50/hr less than PS5', title: 'PlayStation 4 Console Pricing',
+    rates: PS4_RATES, badge: 'PS4 Gaming Zone', badgeText: '₹50/hr less than PS5', title: 'PlayStation 4 Console Pricing',
     specs: 'Full HD Displays • DualShock 4 Controllers • All-Time Favourite Games', book: 'Book PS4',
   },
 }
@@ -286,10 +286,10 @@ function Header() {
         </nav>
         <div className="header-actions">
           <div className="header-icons">
-            <a href={INSTAGRAM} className="header-icon" target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram"><Icon name="insta" /></a>
+            <a href={INSTAGRAM} className="header-icon header-insta" target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram"><Icon name="insta" /></a>
             <a href={PHONE_HREF} className="header-icon" aria-label={`Call ${PHONE}`} title={`Call ${PHONE}`}><Icon name="phone" /></a>
           </div>
-          <a href={PHONE_HREF} className="btn btn-primary btn-sm">Book a Session</a>
+          <a href={PHONE_HREF} className="btn btn-primary btn-sm header-book">Book<span className="hide-xs">&nbsp;a Session</span></a>
           <button className={`burger ${open ? 'open' : ''}`} aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}>
             <span /><span /><span />
           </button>
@@ -318,8 +318,8 @@ function Hero() {
           <a href="#experiences" className="btn btn-primary btn-lg" onClick={navClick('experiences')}>
             Explore Experiences <Icon name="arrow" />
           </a>
-          <a href="#lounge" className="btn btn-ghost btn-lg" onClick={navClick('lounge')}>
-            <Icon name="play" /> Take a look inside
+          <a href={PHONE_HREF} className="btn btn-ghost btn-lg">
+            <Icon name="ticket" /> Book a Session
           </a>
         </div>
       </div>
@@ -393,8 +393,9 @@ function Games() {
   return (
     <section id="games" className="section">
       <div className="container">
-        <h2 className="title-lg">Game list</h2>
-        <p className="muted mw">{TOTAL_TITLES} titles available across PlayStation 4, PlayStation 5 consoles and G29 racing rigs.</p>
+        <Eyebrow>Game list</Eyebrow>
+        <h2 className="title-lg">Find your next game</h2>
+        <p className="muted mw">Explore our collection of {TOTAL_TITLES} games across PlayStation 4, PlayStation 5 and racing simulators. Choose your platform, discover available titles and find your next favourite game.</p>
         <div className="grid grid-3 platforms">
           {PLATFORMS.map((p) => (
             <button key={p.id} className={`card platform ${open === p.id ? 'open' : ''}`} aria-expanded={open === p.id} onClick={() => toggle(p.id)}>
@@ -439,9 +440,9 @@ function Pricing({ tab, setTab }) {
   return (
     <section id="pricing" className="section">
       <div className="container">
-        <Eyebrow>Rates</Eyebrow>
-        <h2 className="title-lg">Pricing</h2>
-        <p className="muted mw">Hourly rates for the PS4 Zone, 3 PlayStation 5 consoles and 2 Logitech G29 racing simulators.</p>
+        <Eyebrow>Pricing</Eyebrow>
+        <h2 className="title-lg">Simple pricing. Serious fun.</h2>
+        <p className="muted mw">Choose your gaming experience, pick your session length and enjoy gaming at affordable hourly rates.</p>
         <div className="price-tabs" role="tablist">
           {PRICE_TABS.map((t) => (
             <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>
@@ -498,8 +499,8 @@ function Pricing({ tab, setTab }) {
         <div className="card rig-card weekly-card">
           <div className="weekly-intro">
             <div className="rig-top"><span className="badge">Weekly Offers</span><Icon name="percent" className="icon hl" /></div>
-            <h3>Weekday Afternoons</h3>
-            <p className="muted small">Play more for less, every Monday to Friday afternoon.</p>
+            <h3>Weekday Gaming Deals</h3>
+            <p className="muted small">Make your weekdays more exciting with special gaming offers every Monday to Friday afternoon.</p>
           </div>
           <div className="weekly-deal">
             <ul className="specials">
@@ -523,7 +524,7 @@ function Why() {
         <Eyebrow>Why visit Level X?</Eyebrow>
         <ul className="why-grid">
           {WHY.map((w) => (
-            <li key={w.text}><Icon name={w.icon} /><strong>{w.text}</strong></li>
+            <li key={w.text}><Icon name={w.icon} /><strong>{w.text}</strong><p>{w.desc}</p></li>
           ))}
         </ul>
       </div>
@@ -537,7 +538,8 @@ function Lounge() {
     <section id="lounge" className="section">
       <div className="container">
         <Eyebrow>Explore the lounge</Eyebrow>
-        <h2 className="title-md">PS4 Zone, PS5 Zone and Racing Zone.</h2>
+        <h2 className="title-md">Find your play zone.</h2>
+        <p className="muted mw lounge-intro">Choose your arena. Challenge your friends. Create unforgettable gaming moments.</p>
         <div className="grid grid-3 lounge-grid">
           {LOUNGE.map((l, i) => (
             <article className={`card lounge ${openIdx === i ? 'open' : ''}`} key={l.label}>
@@ -627,13 +629,14 @@ function Location() {
     <section id="location" className="section">
       <div className="container loc">
         <div>
-          <Eyebrow>Location</Eyebrow>
+          <Eyebrow>Find us. Play with us.</Eyebrow>
           <h2 className="title-xl">Jail Road,<br />Nashik</h2>
-          <p className="muted">{ADDRESS}. {HOURS}.</p>
+          <p className="muted">Visit Level X Esport Arena and enjoy gaming, racing and entertainment with your friends.</p>
+          <p className="loc-meta"><span><Icon name="pin" /> {ADDRESS}</span><span><Icon name="clock" /> {HOURS}</span></p>
         </div>
         <div className="row">
-          <a href={MAPS} target="_blank" rel="noreferrer" className="btn btn-primary btn-lg"><Icon name="pin" /> Directions</a>
-          <a href={PHONE_HREF} className="btn btn-ghost btn-lg"><Icon name="phone" /> {PHONE}</a>
+          <a href={MAPS} target="_blank" rel="noreferrer" className="btn btn-primary btn-lg"><Icon name="pin" /> Get Directions</a>
+          <a href={PHONE_HREF} className="btn btn-ghost btn-lg" aria-label={`Call us on ${PHONE}`}><Icon name="phone" /> Call Us</a>
         </div>
       </div>
     </section>
@@ -649,8 +652,8 @@ function Cta() {
           <div className="cta-fade" />
           <div className="cta-copy">
             <h2>Ready to<br /><span className="hl">game?</span></h2>
-            <p>Book your session, bring your squad, and experience Nashik&apos;s neon-lit esport arena.</p>
-            <a href={PHONE_HREF} className="btn btn-primary btn-lg">Book a Session <Icon name="arrow" /></a>
+            <p>Your next gaming adventure starts here. Bring your squad, choose your favourite game and experience the excitement of Level X Esport Arena.</p>
+            <a href={PHONE_HREF} className="btn btn-primary btn-lg">Book Your Gaming Session <Icon name="arrow" /></a>
           </div>
         </div>
       </div>
@@ -689,7 +692,7 @@ function BackToTop() {
 }
 
 function Footer() {
-  const links = [['Experiences', 'experiences'], ['Game list', 'games'], ['Pricing', 'pricing'], ...(SHOW_COMBOS ? [['Combos', 'offers']] : []), ['The Lounge', 'lounge'], ...(SHOW_ABOUT ? [['About', 'about']] : []), ...(SHOW_MENU ? [['Menu', 'menu']] : []), ['Location', 'location']]
+  const links = [['Experiences', 'experiences'], ['Game List', 'games'], ['Pricing', 'pricing'], ...(SHOW_COMBOS ? [['Combos', 'offers']] : []), ['The Lounge', 'lounge'], ...(SHOW_ABOUT ? [['About', 'about']] : []), ...(SHOW_MENU ? [['Menu', 'menu']] : []), ['Location', 'location']]
   return (
     <footer className="footer">
       <div className="container footer-main">
@@ -697,7 +700,8 @@ function Footer() {
           <a href="#home" className="footer-emblem" onClick={navClick('home')} aria-label="Level X Esport Arena, back to top">
             <img src="/brand/logo-emblem.webp" alt="Level X Esport Arena logo" width="540" height="462" loading="lazy" />
           </a>
-          <p className="footer-tagline">Nashik's esport arena for PS4, PS5 and racing simulators. Drop in any day of the week.</p>
+          <p className="footer-slogan">Where Gaming Meets Greatness.</p>
+          <p className="footer-tagline">Your gaming destination in Nashik for PlayStation gaming, racing simulators and multiplayer entertainment.</p>
           <div className="footer-social">
             <a href={INSTAGRAM} className="header-icon" target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram"><Icon name="insta" /></a>
             <a href={PHONE_HREF} className="header-icon" aria-label={`Call ${PHONE}`} title={`Call ${PHONE}`}><Icon name="phone" /></a>
