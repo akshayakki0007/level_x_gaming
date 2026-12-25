@@ -22,8 +22,8 @@
   --text: #fff;
   --muted: #aab3c9;
   --dim: #7d87a3;
-  --head: 'Space Grotesk', system-ui, sans-serif;
-  --body: 'Inter', system-ui, sans-serif;
+  --head: 'Chakra Petch', system-ui, sans-serif;  /* angular esports headings */
+  --body: 'Exo 2', system-ui, sans-serif;  /* techy but easy to read */
   --radius: 16px;
   --header-h: 72px;
   /* Smooth ease-out used by every hover effect */
@@ -126,8 +126,26 @@ h1, h2, h3 { font-family: var(--head); }
 /* Full logo emblem in the footer; the soft mask blends its navy edges into the page */
 .footer-emblem { display: block; width: 190px; margin: -10px 0 14px -14px; }
 .footer-emblem img { width: 100%; height: auto; display: block; -webkit-mask-image: radial-gradient(ellipse 72% 70% at 50% 50%, #000 62%, transparent 100%); mask-image: radial-gradient(ellipse 72% 70% at 50% 50%, #000 62%, transparent 100%); }
-.logo-text { font-family: var(--head); font-weight: 700; font-size: 15px; line-height: 1.05; letter-spacing: 1.5px; display: flex; flex-direction: column; }
-.logo-text small { font-size: 9px; letter-spacing: 3px; color: var(--primary-light); font-weight: 600; margin-top: 3px; }
+/* Logo wordmark: bold slanted LEVEL with a gradient X, and a spaced-out ESPORT ARENA line under a thin rule */
+.logo-text { font-family: var(--head); display: flex; flex-direction: column; line-height: 1; }
+.logo-word {
+  display: flex; align-items: baseline; gap: 5px; font-size: 20px; font-weight: 700; font-style: italic;
+  letter-spacing: 1px; color: #fff; transform: skewX(-6deg); text-shadow: 0 0 18px rgba(var(--primary-rgb), .35);
+}
+.logo-x {
+  font-size: 24px; line-height: .8; background: linear-gradient(135deg, var(--primary-light) 0%, var(--primary) 45%, var(--gold) 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none;
+  filter: drop-shadow(0 0 6px rgba(var(--primary-rgb), .55)); transition: filter var(--hover) var(--ease), transform var(--hover) var(--ease);
+}
+.logo:hover .logo-x { transform: scale(1.12) rotate(-4deg); filter: drop-shadow(0 0 10px rgba(var(--gold-rgb), .7)); }
+.logo-text small {
+  position: relative; margin-top: 5px; padding-top: 4px; font-family: var(--body); font-size: 8.5px; font-weight: 700;
+  letter-spacing: 3.2px; color: var(--primary-light);
+}
+.logo-text small::before {
+  content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 1px;
+  background: linear-gradient(90deg, var(--primary), var(--gold), transparent);
+}
 
 .nav { display: flex; align-items: center; gap: 28px; }
 .nav a { font-size: 15px; color: var(--muted); position: relative; padding: 6px 0; transition: color var(--hover) var(--ease); }
@@ -600,6 +618,10 @@ h1, h2, h3 { font-family: var(--head); }
 
 @media (max-width: 380px) {
   .hide-xs { display: none; }
+  /* wider body font: drop tab icons so all three pricing tabs fit on one row */
+  .price-tabs { gap: 6px; }
+  .price-tabs button { padding: 9px 11px; }
+  .price-tabs button .icon { display: none; }
 }
 @media (max-width: 359px) {
   .header-icons { display: none; }
