@@ -4,8 +4,9 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
-/** A kind of gaming station: PS4, PS5, Steering Wheel, PC. Priced per billing interval (fixed pricing). */
+/** A kind of gaming station: PS4, PS5, Steering Wheel, PC. Priced per billing interval, per day and player count. */
 class GameType extends Model
 {
     protected $fillable = ['name', 'slug', 'short_label', 'sort_order', 'billing_interval_min', 'max_players'];
@@ -20,5 +21,20 @@ class GameType extends Model
     public function rates(): HasMany
     {
         return $this->hasMany(GameTypeRate::class);
+    }
+
+    public function accessories(): HasMany
+    {
+        return $this->hasMany(GameTypeAccessory::class);
+    }
+
+    public function happyHour(): HasOne
+    {
+        return $this->hasOne(GameTypeHappyHour::class);
+    }
+
+    public function happyHourRates(): HasMany
+    {
+        return $this->hasMany(GameTypeHappyHourRate::class);
     }
 }
