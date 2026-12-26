@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Rate Card resources: the kinds of gaming station (game types) and one row per physical machine (resources).
+     * Rate Card resources: the kinds of gaming station (game types) and one row per physical machine (resources), in the order the owner arranges them.
      */
     public function up(): void
     {
@@ -24,11 +24,11 @@ return new class extends Migration
         Schema::create('resources', function (Blueprint $table) {
             $table->id();
             $table->foreignId('game_type_id')->constrained()->cascadeOnDelete();
-            $table->unsignedSmallInteger('number');
-            $table->string('name', 50);
-            $table->boolean('is_active')->default(true);
+            $table->string('name', 50)->unique();
+            $table->enum('status', ['idle', 'busy', 'offline'])->default('idle');
+            $table->unsignedInteger('sort_order')->default(0);
             $table->timestamps();
-            $table->unique(['game_type_id', 'number']);
+            $table->index('sort_order');
         });
 
         $now = now();

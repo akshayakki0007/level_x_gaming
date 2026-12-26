@@ -1,17 +1,21 @@
-# Rate Card: Add Resources — design
+# Manage Resources — design
 
-**Why:** the shop owner needs to record how many machines of each type the cafe has (e.g. 3 × PS5), so later screens (Live Sessions, Bookings) know which station is busy.
+**Why:** the shop owner records each gaming station (machine) in the cafe, so later screens (Live Sessions, Bookings, public view) know which station is which and in what order to show them.
 
-**What:** on the Rate Card page, a "+ Add Resource" button opens an inline form: Type (PS4, PS5, Steering Wheel, PC/System Game) and How many (1–10). Add creates that many stations, listed below grouped by type ("PS5 (3): PS5-1 × PS5-2 × PS5-3 ×"). × deletes one station.
+**Where:** Shop Setup → Manage Resources. (First built on the Rate Card page; moved here on request. Rate Card is "coming soon" again.)
 
-**Approaches considered:**
-- One row per machine (chosen) — each station is addressable later by sessions/bookings.
-- One count per type ("PS5 = 3") — simpler, but can't say which PS5 is busy.
+**Screen (follows the owner's reference screenshot):**
+- Collapsible card "Add New Resource (Manual Setup)": Resource Name*, Game Type* (PS4, PS5, Steering Wheel, PC/System Game), How many (1–10, default 1), info line "Missing a game type? Enable more in Rate Card" (links to Rate Card), Add Resource / Cancel.
+- How many = 1 → one station with the typed name. How many > 1 → "<name> 1", "<name> 2"… using the lowest numbers not already taken.
+- "All Resources (N)" with Select all → "Delete selected (n)". Hint: drag by ⠿ or use arrows; order is used on the Dashboard and public view.
+- Each row: ˄ position ˅, ⠿ drag handle, checkbox, name, type badge, status (● Idle), ID, Edit (inline name + type), Delete (confirm).
 
-**Decided (approved by the owner):**
-- Tables: `game_types` (id, name, slug unique, short_label, sort_order, timestamps; seeded with the 4 types) and `resources` (id, game_type_id FK cascade, number, name, is_active default true, timestamps; unique (game_type_id, number)).
-- Adding more continues numbering from the highest existing number for that type (PS5-4…). Gaps from deletions are not refilled.
-- PC/System Game included as a 4th type.
-- No pricing in this step.
+**Approaches considered:** one row per machine (chosen) vs one count per type (can't tell which machine is busy).
 
-**Left to the builder:** styling (match the admin panel), exact API shape, error copy.
+**Tables:**
+- `game_types` (id, name, slug unique, short_label, sort_order, timestamps; seeded with the 4 types).
+- `resources` (id, game_type_id FK cascade, name varchar(50) unique, status enum idle/busy/offline default idle, sort_order, timestamps).
+- Status is always idle until Live Session View exists.
+
+**Owner's calls:** Rate Card back to coming soon; How many kept (default 1); names unique; status stored; order saved.
+**Left to the builder:** styling follows the admin panel's existing dark theme; exact API shape; error copy.

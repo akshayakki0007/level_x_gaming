@@ -16,9 +16,12 @@ Route::prefix('admin')->group(function () {
         Route::get('/me', [AuthController::class, 'me']);
         Route::post('/logout', [AuthController::class, 'logout']);
 
-        // Rate Card: stations of each game type.
+        // Manage Resources: the stations (machines) in the cafe.
         Route::get('/resources', [ResourceController::class, 'index']);
         Route::post('/resources', [ResourceController::class, 'store']);
+        Route::put('/resources/order', [ResourceController::class, 'reorder']);
+        Route::post('/resources/bulk-delete', [ResourceController::class, 'bulkDestroy']);
+        Route::put('/resources/{resource}', [ResourceController::class, 'update']);
         Route::delete('/resources/{resource}', [ResourceController::class, 'destroy']);
     });
 });

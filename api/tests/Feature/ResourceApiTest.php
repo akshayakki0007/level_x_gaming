@@ -23,15 +23,32 @@ class ResourceApiTest extends TestCase
         return GameType::where('slug', $slug)->firstOrFail()->id;
     }
 
-    private function add(string $slug, $quantity)
+    private function add(string $name, string $slug = 'ps5', $quantity = null)
     {
-        return $this->postJson('/api/admin/resources', ['game_type_id' => $this->typeId($slug), 'quantity' => $quantity]);
+        $body = ['name' => $name, 'game_type_id' => $this->typeId($slug)];
+        if ($quantity !== null) {
+            $body['quantity'] = $quantity;
+        }
+
+        return $this->postJson('/api/admin/resources', $body);
+    }
+
+    private function names(): array
+    {
+        return array_column($this->getJson('/api/admin/resources')->json('resources'), 'name');
+    }
+
+    private function id(string $name): int
+    {
+        return Resource::where('name', $name)->value('id');
     }
 
     public function test_guests_get_401(): void
     {
         $this->getJson('/api/admin/resources')->assertStatus(401);
         $this->postJson('/api/admin/resources', [])->assertStatus(401);
+        $this->putJson('/api/admin/resources/order', [])->assertStatus(401);
+        $this->postJson('/api/admin/resources/bulk-delete', [])->assertStatus(401);
     }
 
     public function test_list_returns_the_four_seeded_types_and_no_resources(): void
@@ -40,78 +57,111 @@ class ResourceApiTest extends TestCase
         $res = $this->getJson('/api/admin/resources')->assertOk();
 
         $this->assertSame(['ps4', 'ps5', 'steering-wheel', 'pc'], array_column($res->json('types'), 'slug'));
-        $this->assertSame(['PS4', 'PS5', 'Wheel', 'PC'], array_column($res->json('types'), 'short_label'));
         $this->assertSame([], $res->json('resources'));
     }
 
-    public function test_adding_three_ps5_creates_ps5_1_to_3(): void
+    public function test_adding_one_station_uses_the_typed_name_and_starts_idle(): void
     {
         $this->signIn();
-        $res = $this->add('ps5', 3)->assertCreated();
+        $res = $this->add('  VIP Station  ', 'ps4')->assertCreated();
 
-        $this->assertSame(['PS5-1', 'PS5-2', 'PS5-3'], array_column($res->json('resources'), 'name'));
-        $this->assertSame(3, Resource::count());
-        $this->assertTrue(Resource::first()->is_active);
+        $r = $res->json('resources.0');
+        $this->assertSame('VIP Station', $r['name']);
+        $this->assertSame('idle', $r['status']);
+        $this->assertSame($this->typeId('ps4'), $r['game_type_id']);
+        $this->assertCount(1, $res->json('resources'));
     }
 
-    public function test_adding_more_continues_the_numbering(): void
+    public function test_names_must_be_unique(): void
     {
         $this->signIn();
-        $this->add('ps5', 3);
-        $res = $this->add('ps5', 2)->assertCreated();
-
-        $this->assertSame(['PS5-4', 'PS5-5'], array_column($res->json('resources'), 'name'));
+        $this->add('PS5 1');
+        $this->add('PS5 1', 'ps4')->assertStatus(422)->assertJsonValidationErrors('name');
+        $this->assertSame(1, Resource::count());
     }
 
-    public function test_numbering_is_per_type(): void
+    public function test_adding_several_numbers_them_using_free_numbers(): void
     {
         $this->signIn();
-        $this->add('ps5', 2);
-        $res = $this->add('steering-wheel', 1)->assertCreated();
+        $this->add('PS5 2');
+        $res = $this->add('PS5', 'ps5', 3)->assertCreated();
 
-        $this->assertSame(['Wheel-1'], array_column($res->json('resources'), 'name'));
+        $this->assertSame(['PS5 1', 'PS5 3', 'PS5 4'], array_column($res->json('resources'), 'name'));
     }
 
-    public function test_after_a_delete_new_stations_continue_from_the_highest_number(): void
+    public function test_new_stations_go_to_the_end_of_the_list(): void
     {
         $this->signIn();
-        $this->add('ps5', 3);
-        $this->deleteJson('/api/admin/resources/'.Resource::where('name', 'PS5-2')->value('id'))->assertNoContent();
+        $this->add('Sim', 'steering-wheel');
+        $this->add('PS4', 'ps4');
+        $this->add('PS5', 'ps5', 2);
 
-        $res = $this->add('ps5', 1);
-        $this->assertSame(['PS5-4'], array_column($res->json('resources'), 'name'));
-        $this->assertSame(['PS5-1', 'PS5-3', 'PS5-4'], Resource::orderBy('number')->pluck('name')->all());
+        $this->assertSame(['Sim', 'PS4', 'PS5 1', 'PS5 2'], $this->names());
     }
 
-    public function test_list_returns_resources_in_type_then_number_order(): void
+    public function test_add_validation(): void
     {
         $this->signIn();
-        $this->add('pc', 1);
-        $this->add('ps4', 2);
-        $res = $this->getJson('/api/admin/resources')->assertOk();
-
-        $this->assertSame(['PS4-1', 'PS4-2', 'PC-1'], array_column($res->json('resources'), 'name'));
-    }
-
-    public function test_quantity_must_be_a_whole_number_from_1_to_10(): void
-    {
-        $this->signIn();
-        foreach ([0, 11, 2.5, '', null] as $bad) {
-            $this->add('ps5', $bad)->assertStatus(422)->assertJsonValidationErrors('quantity');
+        foreach ([0, 11, 2.5, ''] as $bad) {
+            $this->add('X', 'ps5', $bad)->assertStatus(422)->assertJsonValidationErrors('quantity');
         }
+        $this->add('   ')->assertStatus(422)->assertJsonValidationErrors('name');
+        $this->add(str_repeat('a', 51))->assertStatus(422)->assertJsonValidationErrors('name');
+        $this->postJson('/api/admin/resources', ['name' => 'X', 'game_type_id' => 999])
+            ->assertStatus(422)->assertJsonValidationErrors('game_type_id');
         $this->assertSame(0, Resource::count());
     }
 
-    public function test_unknown_type_is_rejected(): void
+    public function test_update_changes_name_and_type(): void
     {
         $this->signIn();
-        $this->postJson('/api/admin/resources', ['game_type_id' => 999, 'quantity' => 1])
-            ->assertStatus(422)->assertJsonValidationErrors('game_type_id');
+        $this->add('Seat 1');
+        $this->add('Seat 2');
+
+        $this->putJson('/api/admin/resources/'.$this->id('Seat 1'), ['name' => 'Seat 1', 'game_type_id' => $this->typeId('pc')])
+            ->assertOk()->assertJsonPath('resource.game_type_id', $this->typeId('pc'));
+        $this->putJson('/api/admin/resources/'.$this->id('Seat 1'), ['name' => 'Seat 2', 'game_type_id' => $this->typeId('pc')])
+            ->assertStatus(422)->assertJsonValidationErrors('name');
+        $this->putJson('/api/admin/resources/'.$this->id('Seat 1'), ['name' => 'VIP', 'game_type_id' => $this->typeId('pc')])
+            ->assertOk()->assertJsonPath('resource.name', 'VIP');
     }
 
-    public function test_deleting_an_unknown_resource_gives_404(): void
+    public function test_reorder_saves_the_new_order(): void
     {
         $this->signIn();
+        $this->add('A');
+        $this->add('B');
+        $this->add('C');
+
+        $this->putJson('/api/admin/resources/order', ['ids' => [$this->id('C'), $this->id('A'), $this->id('B')]])->assertNoContent();
+        $this->assertSame(['C', 'A', 'B'], $this->names());
+    }
+
+    public function test_reorder_rejects_unknown_ids(): void
+    {
+        $this->signIn();
+        $this->add('A');
+        $this->putJson('/api/admin/resources/order', ['ids' => [999]])->assertStatus(422);
+    }
+
+    public function test_bulk_delete_removes_only_the_chosen_stations(): void
+    {
+        $this->signIn();
+        $this->add('A');
+        $this->add('B');
+        $this->add('C');
+
+        $this->postJson('/api/admin/resources/bulk-delete', ['ids' => [$this->id('A'), $this->id('C')]])->assertNoContent();
+        $this->assertSame(['B'], $this->names());
+        $this->postJson('/api/admin/resources/bulk-delete', ['ids' => []])->assertStatus(422);
+    }
+
+    public function test_delete_removes_one_and_unknown_gives_404(): void
+    {
+        $this->signIn();
+        $this->add('A');
+        $this->deleteJson('/api/admin/resources/'.$this->id('A'))->assertNoContent();
+        $this->assertSame(0, Resource::count());
         $this->deleteJson('/api/admin/resources/999')->assertNotFound();
     }
 }

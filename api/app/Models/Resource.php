@@ -5,14 +5,16 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** One physical machine in the cafe, e.g. "PS5-2". */
+/** One physical machine in the cafe, e.g. "PS5 2". */
 class Resource extends Model
 {
-    protected $fillable = ['game_type_id', 'number', 'name', 'is_active'];
+    public const FIELDS = ['id', 'game_type_id', 'name', 'status', 'sort_order'];
 
-    protected $casts = ['is_active' => 'boolean', 'number' => 'integer', 'game_type_id' => 'integer'];
+    protected $fillable = ['game_type_id', 'name', 'status', 'sort_order'];
 
-    protected $attributes = ['is_active' => true];
+    protected $casts = ['game_type_id' => 'integer', 'sort_order' => 'integer'];
+
+    protected $attributes = ['status' => 'idle'];
 
     public function gameType(): BelongsTo
     {
