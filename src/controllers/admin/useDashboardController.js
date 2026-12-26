@@ -1,20 +1,26 @@
-// Controller: admin dashboard — current section, mobile menu and API status.
+// Controller: admin dashboard — current page, open menu groups, mobile menu and API status.
 import { useEffect, useState } from 'react'
 import { checkApiHealth } from '../../models/admin/authModel.js'
-import { ADMIN_SECTIONS } from '../../models/admin/sections.js'
+import { ADMIN_MENU, findPage } from '../../models/admin/sections.js'
 
 export function useDashboardController() {
   const [active, setActive] = useState('dashboard')
+  const [openGroups, setOpenGroups] = useState({ 'shop-setup': true })
   const [menuOpen, setMenuOpen] = useState(false)
   const [apiOnline, setApiOnline] = useState(null) // null = still checking
 
   useEffect(() => { checkApiHealth().then(setApiOnline) }, [])
 
+  const page = findPage(active)
+
   return {
-    sections: ADMIN_SECTIONS,
-    section: ADMIN_SECTIONS.find((s) => s.key === active),
+    menu: ADMIN_MENU,
+    page,
     active,
     select: (key) => { setActive(key); setMenuOpen(false) },
+    isGroupOpen: (key) => !!openGroups[key],
+    isGroupActive: (key) => page.group === key,
+    toggleGroup: (key) => setOpenGroups((g) => ({ ...g, [key]: !g[key] })),
     menuOpen,
     openMenu: () => setMenuOpen(true),
     closeMenu: () => setMenuOpen(false),

@@ -1,4 +1,5 @@
 import { useDashboardController } from '../../controllers/admin/useDashboardController.js'
+import { CHEVRON_UP } from '../../models/admin/sections.js'
 import { AdminBrand } from './AdminBrand.jsx'
 import { AdminIcon } from './AdminIcon.jsx'
 
@@ -42,6 +43,42 @@ function ComingSoon({ section }) {
   )
 }
 
+function NavItem({ item, d, sub = false }) {
+  const active = d.active === item.key
+  return (
+    <button
+      type="button"
+      className={`adm-nav-item${sub ? ' adm-nav-sub' : ''}${active ? ' is-active' : ''}`}
+      aria-current={active ? 'page' : undefined}
+      onClick={() => d.select(item.key)}
+    >
+      <AdminIcon d={item.icon} size={sub ? 16 : 18} /> <span>{item.label}</span> {item.soon && !sub && <em>Soon</em>}
+    </button>
+  )
+}
+
+function NavGroup({ group, d }) {
+  const open = d.isGroupOpen(group.key)
+  const listId = `adm-group-${group.key}`
+  return (
+    <div className={`adm-nav-group${open ? ' is-open' : ''}`}>
+      <button
+        type="button"
+        className={`adm-nav-item${d.isGroupActive(group.key) ? ' is-current' : ''}`}
+        aria-expanded={open}
+        aria-controls={listId}
+        onClick={() => d.toggleGroup(group.key)}
+      >
+        <AdminIcon d={group.icon} /> <span>{group.label}</span>
+        <span className="adm-chevron"><AdminIcon d={CHEVRON_UP} size={16} /></span>
+      </button>
+      <div id={listId} className="adm-nav-children" hidden={!open}>
+        {group.children.map((c) => <NavItem key={c.key} item={c} d={d} sub />)}
+      </div>
+    </div>
+  )
+}
+
 export function DashboardView({ user, onLogout }) {
   const d = useDashboardController()
   return (
@@ -49,11 +86,7 @@ export function DashboardView({ user, onLogout }) {
       <aside className="adm-side">
         <AdminBrand />
         <nav className="adm-nav" aria-label="Admin">
-          {d.sections.map((s) => (
-            <button key={s.key} type="button" className={`adm-nav-item${d.active === s.key ? ' is-active' : ''}`} onClick={() => d.select(s.key)}>
-              <AdminIcon d={s.icon} /> <span>{s.label}</span> {s.soon && <em>Soon</em>}
-            </button>
-          ))}
+          {d.menu.map((item) => (item.children ? <NavGroup key={item.key} group={item} d={d} /> : <NavItem key={item.key} item={item} d={d} />))}
         </nav>
         <a href="/" className="adm-nav-item adm-view-site" target="_blank" rel="noreferrer">
           <AdminIcon d={EXTERNAL} /> <span>View website</span>
@@ -66,7 +99,7 @@ export function DashboardView({ user, onLogout }) {
           <button type="button" className="adm-burger" aria-label="Open menu" onClick={d.openMenu}>
             <AdminIcon d={BURGER} size={20} />
           </button>
-          <h1>{d.section.label}</h1>
+          <h1>{d.page.label}</h1>
           <div className="adm-user">
             <span className="adm-avatar" aria-hidden="true">{user.name?.[0] || 'A'}</span>
             <span className="adm-user-name">{user.name}<small>{user.email}</small></span>
@@ -75,7 +108,7 @@ export function DashboardView({ user, onLogout }) {
         </header>
 
         <main className="adm-content">
-          {d.active === 'dashboard' ? <Overview user={user} apiOnline={d.apiOnline} /> : <ComingSoon section={d.section} />}
+          {d.active === 'dashboard' ? <Overview user={user} apiOnline={d.apiOnline} /> : <ComingSoon section={d.page} />}
         </main>
       </div>
     </div>
