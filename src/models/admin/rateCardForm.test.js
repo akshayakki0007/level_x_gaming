@@ -11,8 +11,8 @@ test('toDraft makes one price box per player, blank where there is no price', ()
   assert.deepEqual(toDraft(ps5), { name: 'PlayStation (PS5)', interval: '60', maxPlayers: '3', prices: ['150', '', '400.5'] })
 })
 
-test('resizePrices keeps existing boxes and pads with blanks', () => {
-  assert.deepEqual(resizePrices(['1', '2', '3'], 2), ['1', '2'])
+test('resizePrices never throws prices away (retyping Max players 4 -> 10 passes through 1)', () => {
+  assert.deepEqual(resizePrices(['1', '2', '3'], 2), ['1', '2', '3'])
   assert.deepEqual(resizePrices(['1'], 3), ['1', '', ''])
   assert.deepEqual(resizePrices(['1'], NaN), ['1'])
 })
@@ -35,4 +35,16 @@ test('toPayload sends numbers and skips blank prices', () => {
     name: 'PS5 Zone', billing_interval_min: 30, max_players: 3,
     prices: [{ players: 1, price: 90 }, { players: 3, price: 200.5 }],
   })
+})
+
+test('typing Max players 1 then 10 then back to 4 keeps all four prices', () => {
+  let d = toDraft({ ...ps5, max_players: 4, prices: [1, 2, 3, 4].map((n) => ({ players: n, price: n * 100 })) })
+  for (const v of ['1', '10', '4']) d = { ...d, maxPlayers: v, prices: resizePrices(d.prices, Number(v)) }
+  assert.deepEqual(toPayload(d).prices.map((p) => p.price), [100, 200, 300, 400])
+})
+
+test('only the first Max players prices are validated and sent', () => {
+  const d = { name: 'X', interval: '60', maxPlayers: '2', prices: ['10', '20', 'bad', '40'] }
+  assert.deepEqual(validateDraft(d), {})
+  assert.deepEqual(toPayload(d).prices, [{ players: 1, price: 10 }, { players: 2, price: 20 }])
 })

@@ -1,9 +1,10 @@
 // Controller: Rate Card — one card per game type that has stations; each card edits its fixed prices and saves alone.
 import { useEffect, useState } from 'react'
 import { clearRateCardPrices, listRateCard, saveRateCard } from '../../models/admin/rateCardModel.js'
-import { MAX_PLAYERS, resizePrices, toDraft, toPayload, validateDraft } from '../../models/admin/rateCardForm.js'
+import { MAX_PLAYERS, resizePrices, toDraft, toPayload, validateDraft, visiblePrices } from '../../models/admin/rateCardForm.js'
 
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+// Compare what would be saved, so hidden boxes beyond Max players don't count as a change.
+const same = (a, b) => JSON.stringify(toPayload(a)) === JSON.stringify(toPayload(b))
 
 export function useRateCardController() {
   const [types, setTypes] = useState([])
@@ -86,7 +87,7 @@ export function useRateCardController() {
     cards: types.map((t) => {
       const draft = drafts[t.id]
       return {
-        type: t, draft,
+        type: t, draft, shownPrices: draft ? visiblePrices(draft) : [],
         errors: draft ? validateDraft(draft) : {},
         dirty: !!draft && !same(draft, saved[t.id]),
         open: !!open[t.id],

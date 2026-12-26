@@ -57,7 +57,7 @@ function Card({ c, r }) {
               {errors.maxPlayers && <small className="rc2-err">{errors.maxPlayers}</small>}
             </label>
             <div className="rc2-prices">
-              {draft.prices.map((p, i) => (
+              {c.shownPrices.map((p, i) => (
                 <label key={i} className="adm-field">
                   <span className="rc2-label">{i + 1} player{i ? 's' : ''} · {interval} min</span>
                   <span className="rc2-money">
