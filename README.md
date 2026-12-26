@@ -74,22 +74,5 @@ npm run dev
 
 Then open http://localhost:5173/admin. In dev, Vite forwards `/api` to `http://127.0.0.1:8000`.
 
-API routes (`api/routes/api.php`): `GET /api/health`, `POST /api/admin/login`, `GET /api/admin/me`, `POST /api/admin/logout`, and for the Rate Card `GET /api/admin/game-types`, `PATCH /api/admin/game-types/{id}/active`, `PUT /api/admin/game-types/{id}`.
-
-### Rate Card (Shop Setup → Rate Card)
-
-Tick the game types the shop offers (PS4, PS5, Steering Wheel, PC/System Game), then set each one's prices:
-
-- **Fixed pricing:** one price per billing interval for each number of players.
-- **Custom pricing:** price packages, one row per play time (minutes) and one column per number of players.
-
-Prices are stored in two MySQL tables, created by `php artisan migrate` with today's website prices filled in:
-
-| `game_types` | `game_type_rates` |
-|---|---|
-| `id`, `slug`, `name`, `is_active`, `billing_interval_min`, `pricing_mode` (`fixed`/`custom`), `max_players`, `sort_order` | `id`, `game_type_id`, `duration_min`, `players`, `price` (₹), unique on (`game_type_id`, `duration_min`, `players`) |
-
-Fixed pricing uses the rows where `duration_min` equals the billing interval, so switching between Fixed and Custom keeps every price. The public website's Pricing section still reads `src/models/pricing.js`.
-
-Tests: `cd api; php artisan test` (API) and `node --test "src/models/admin/*.test.js"` (price table helpers).
+API routes (`api/routes/api.php`): `GET /api/health`, `POST /api/admin/login`, `GET /api/admin/me`, `POST /api/admin/logout`.
 To change the admin password, edit `ADMIN_PASSWORD` in `api/.env` and run `db:seed` again.
