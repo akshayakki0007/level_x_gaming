@@ -74,5 +74,7 @@ npm run dev
 
 Then open http://localhost:5173/admin. In dev, Vite forwards `/api` to `http://127.0.0.1:8000`.
 
-API routes (`api/routes/api.php`): `GET /api/health`, `POST /api/admin/login`, `GET /api/admin/me`, `POST /api/admin/logout`.
+API routes (`api/routes/api.php`): `GET /api/health`, `POST /api/admin/login`, `GET /api/admin/me`, `POST /api/admin/logout`, and for the Rate Card `GET /api/admin/resources`, `POST /api/admin/resources` (`game_type_id`, `quantity` 1–10), `DELETE /api/admin/resources/{id}`.
+
+Database tables for the Rate Card: `game_types` (PS4, PS5, Steering Wheel, PC — seeded by the migration) and `resources` (one row per machine, e.g. PS5-1; unique per type + number).
 To change the admin password, edit `ADMIN_PASSWORD` in `api/.env` and run `db:seed` again.

@@ -207,3 +207,33 @@
   .adm-user-name { display: none; }
   .adm-top h1 { font-size: 18px; }
 }
+
+/* Rate Card: resources */
+.rc { display: grid; gap: 20px; }
+.rc-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.rc-head h2 { margin: 0 0 4px; font-family: var(--head); font-size: 20px; }
+.rc-head p { margin: 0; }
+.rc-form { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.rc-form .adm-field { margin: 0; min-width: 160px; }
+.rc-form .adm-field:first-child { flex: 1 1 220px; }
+.rc-form .adm-field:nth-child(2) { width: 120px; min-width: 0; }
+.adm-field select { width: 100%; font: inherit; color: var(--text); background: rgba(255, 255, 255, .04); border: 1px solid var(--line-2); border-radius: 10px; padding: 11px 14px; outline: none; }
+.adm-field select:focus { border-color: var(--primary-light); box-shadow: 0 0 0 3px rgba(var(--primary-rgb), .25); }
+.adm-field select option { background: var(--card); }
+.adm-field input[aria-invalid="true"] { border-color: rgba(239, 68, 68, .6); }
+.rc-form-actions { display: flex; gap: 8px; padding-bottom: 2px; }
+.rc-form .btn:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
+.rc-hint { flex-basis: 100%; margin: 0; font-size: 13px; color: #fca5a5; }
+.rc-form-error { flex-basis: 100%; margin: 0; }
+.rc-list-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.rc-list-head h3 { margin: 0; font-family: var(--head); font-size: 17px; }
+.rc-badge { font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--primary-light); background: rgba(var(--primary-rgb), .14); border: 1px solid rgba(var(--primary-rgb), .35); border-radius: 999px; padding: 4px 10px; }
+.rc-groups { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.rc-group { display: grid; grid-template-columns: 200px 1fr; gap: 12px; align-items: center; padding-top: 14px; border-top: 1px solid var(--line); }
+.rc-group:first-child { border-top: 0; padding-top: 0; }
+.rc-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.rc-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; padding: 6px 6px 6px 12px; border-radius: 999px; background: rgba(255, 255, 255, .05); border: 1px solid var(--line-2); }
+.rc-chip button { width: 22px; height: 22px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer; }
+.rc-chip button:hover { background: rgba(239, 68, 68, .2); color: #fecaca; }
+.rc-chip button:disabled { opacity: .4; cursor: wait; }
+@media (max-width: 640px) { .rc-group { grid-template-columns: 1fr; } }

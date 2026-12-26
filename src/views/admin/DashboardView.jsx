@@ -2,6 +2,7 @@ import { useDashboardController } from '../../controllers/admin/useDashboardCont
 import { CHEVRON_UP } from '../../models/admin/sections.js'
 import { AdminBrand } from './AdminBrand.jsx'
 import { AdminIcon } from './AdminIcon.jsx'
+import { RateCardView } from './RateCardView.jsx'
 
 const EXTERNAL = 'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3'
 const BURGER = 'M3 6h18M3 12h18M3 18h18'
@@ -108,7 +109,9 @@ export function DashboardView({ user, onLogout }) {
         </header>
 
         <main className="adm-content">
-          {d.active === 'dashboard' ? <Overview user={user} apiOnline={d.apiOnline} /> : <ComingSoon section={d.page} />}
+          {d.active === 'dashboard' ? <Overview user={user} apiOnline={d.apiOnline} />
+            : d.active === 'rate-card' ? <RateCardView />
+            : <ComingSoon section={d.page} />}
         </main>
       </div>
     </div>
