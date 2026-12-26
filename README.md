@@ -21,13 +21,58 @@ npm run build
 
 The finished site is written to `dist/`.
 
+## Code layout (MVC)
+
+```
+src/
+  main.jsx        entry: /admin → admin panel, anything else → website
+  models/         data and API calls (no React)
+  controllers/    React hooks: state and behaviour
+  views/          components that only draw the UI
+    components/   Icon, Logo, Eyebrow
+    layout/       Header, Footer, BackToTop, CookieConsent
+    sections/     Hero, Experiences, Games, Pricing, Why, Lounge, Location, Cta, ...
+    pages/        HomePage (puts the sections together)
+    admin/        AdminApp, LoginView, DashboardView
+  styles/         index.css (website), admin.css (admin panel)
+```
+
 ## Where to change things
 
-Most content lives at the top of `src/App.jsx`:
+- `src/models/site.js`: `PHONE`, `EMAIL`, `HOURS`, `ADDRESS`, `INSTAGRAM`, `MAPS` (also update the JSON-LD block in `index.html`)
+- `src/models/pricing.js`: `PS5_RATES`, `PS4_DISCOUNT_PER_HOUR`, `RACING`, `WEEKLY_OFFER`
+- `src/models/games.js`: `PLATFORMS`, the game list
+- `src/models/content.js`: experiences, "Why visit", lounge zones, FAQ
+- `src/models/features.js`: `SHOW_*` flags to hide or show whole sections
+- `src/models/admin/sections.js`: admin sidebar sections
 
-- `PHONE`, `EMAIL`, `HOURS`, `ADDRESS`, `INSTAGRAM`: contact details
-- `PS5_RATES`, `PS4_DISCOUNT_PER_HOUR`, `WEEKLY_OFFER`: pricing and offers
-- `PLATFORMS`: the game list
-- `SHOW_*` flags: hide or show whole sections
+Colours are CSS variables at the top of `src/styles/index.css` (`--primary`, `--primary-light`, `--gold`).
 
-Colours are CSS variables at the top of `src/index.css` (`--primary`, `--primary-light`, `--gold`).
+## Admin panel (`/admin`)
+
+The admin panel is a React page at **`/admin`**, backed by a Laravel 13 API in the `api/` folder (MySQL, Sanctum login tokens).
+
+**Needs:** PHP 8.3 or newer (WAMP's `php8.4.27.1` works), Composer, MySQL.
+
+First-time setup:
+
+```powershell
+cd api
+D:\wamp64\bin\php\php8.4.27.1\php.exe C:\composer\composer.phar install
+copy .env.example .env          # then set DB_* and ADMIN_EMAIL / ADMIN_PASSWORD
+D:\wamp64\bin\php\php8.4.27.1\php.exe artisan key:generate
+D:\wamp64\bin\php\php8.4.27.1\php.exe artisan migrate
+D:\wamp64\bin\php\php8.4.27.1\php.exe artisan db:seed   # creates the admin from ADMIN_* in .env
+```
+
+Run it (two terminals):
+
+```powershell
+cd api; D:\wamp64\bin\php\php8.4.27.1\php.exe artisan serve --port=8000
+npm run dev
+```
+
+Then open http://localhost:5173/admin. In dev, Vite forwards `/api` to `http://127.0.0.1:8000`.
+
+API routes (`api/routes/api.php`): `GET /api/health`, `POST /api/admin/login`, `GET /api/admin/me`, `POST /api/admin/logout`.
+To change the admin password, edit `ADMIN_PASSWORD` in `api/.env` and run `db:seed` again.
