@@ -97,6 +97,7 @@ class ResourceApiTest extends TestCase
         $this->add('PS5', 'ps5', 2);
 
         $this->assertSame(['Sim', 'PS4', 'PS5 1', 'PS5 2'], $this->names());
+        $this->assertSame([1, 2, 3, 4], Resource::orderBy('id')->pluck('sort_order')->all());
     }
 
     public function test_add_validation(): void

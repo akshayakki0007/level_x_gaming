@@ -21,8 +21,8 @@ export const ADMIN_MENU = [
   {
     key: 'shop-setup', label: 'Shop Setup', icon: ICONS.shop,
     children: [
-      { key: 'rate-card', label: 'Rate Card', icon: ICONS.sliders },
-      { key: 'resources', label: 'Manage Resources', icon: ICONS.chip, soon: true },
+      { key: 'rate-card', label: 'Rate Card', icon: ICONS.sliders, soon: true },
+      { key: 'resources', label: 'Manage Resources', icon: ICONS.chip },
       { key: 'staff', label: 'Manage Staff', icon: ICONS.staff, soon: true },
       { key: 'snacks', label: 'Manage Snacks', icon: ICONS.gift, soon: true },
       { key: 'live-sessions', label: 'Live Session View', icon: ICONS.scan, soon: true },

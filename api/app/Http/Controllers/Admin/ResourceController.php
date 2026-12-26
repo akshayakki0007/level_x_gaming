@@ -43,10 +43,10 @@ class ResourceController extends Controller
             }
             $order = (int) Resource::max('sort_order');
 
-            return collect($names)->map(fn ($name) => Resource::create([
+            return collect($names)->values()->map(fn ($name, $i) => Resource::create([
                 'game_type_id' => $data['game_type_id'],
                 'name' => $name,
-                'sort_order' => ++$order,
+                'sort_order' => $order + $i + 1,
             ]));
         });
 
