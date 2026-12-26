@@ -8,7 +8,7 @@
 - Collapsible card "Add New Resource (Manual Setup)": Resource Name* (unique, ignoring upper/lower case; warned while typing), Game Type* (PS4, PS5, Steering Wheel, PC/System Game), info line "Missing a game type? Enable more in Rate Card" (links to Rate Card), Add Resource / Cancel.
 - Each add creates one station with the typed name. (A "How many" box was tried and removed at the owner's request.)
 - "All Resources (N)" with Select all → "Delete selected (n)". Hint: drag by ⠿ or use arrows; order is used on the Dashboard and public view.
-- Each row: ˄ position ˅, ⠿ drag handle, checkbox, name, type badge, status (● Idle), ID, Edit (inline name + type), Delete (confirm).
+- Each row: ˄ position ˅, ⠿ drag handle, checkbox, name, type badge, status (● Idle), ID, Edit (inline, name only — game type is locked once added), Delete (confirm).
 
 **Approaches considered:** one row per machine (chosen) vs one count per type (can't tell which machine is busy).
 

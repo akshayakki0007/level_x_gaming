@@ -4,8 +4,7 @@ import { api } from './apiClient.js'
 export const listResources = () => api('/admin/resources')
 export const addResource = ({ name, gameTypeId }) =>
   api('/admin/resources', { method: 'POST', body: { name, game_type_id: gameTypeId } })
-export const updateResource = (id, { name, gameTypeId }) =>
-  api(`/admin/resources/${id}`, { method: 'PUT', body: { name, game_type_id: gameTypeId } })
+export const renameResource = (id, name) => api(`/admin/resources/${id}`, { method: 'PUT', body: { name } })
 export const saveOrder = (ids) => api('/admin/resources/order', { method: 'PUT', body: { ids } })
 export const deleteResources = (ids) => api('/admin/resources/bulk-delete', { method: 'POST', body: { ids } })
 export const deleteResource = (id) => api(`/admin/resources/${id}`, { method: 'DELETE' })

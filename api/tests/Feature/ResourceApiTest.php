@@ -117,18 +117,22 @@ class ResourceApiTest extends TestCase
         $this->assertSame(0, Resource::count());
     }
 
-    public function test_update_changes_name_and_type(): void
+    public function test_update_changes_only_the_name_and_the_game_type_stays_locked(): void
     {
         $this->signIn();
-        $this->add('Seat 1');
-        $this->add('Seat 2');
+        $this->add('Seat 1', 'ps5');
+        $this->add('Seat 2', 'ps5');
 
-        $this->putJson('/api/admin/resources/'.$this->id('Seat 1'), ['name' => 'Seat 1', 'game_type_id' => $this->typeId('pc')])
-            ->assertOk()->assertJsonPath('resource.game_type_id', $this->typeId('pc'));
-        $this->putJson('/api/admin/resources/'.$this->id('Seat 1'), ['name' => 'Seat 2', 'game_type_id' => $this->typeId('pc')])
-            ->assertStatus(422)->assertJsonValidationErrors('name');
         $this->putJson('/api/admin/resources/'.$this->id('Seat 1'), ['name' => 'VIP', 'game_type_id' => $this->typeId('pc')])
-            ->assertOk()->assertJsonPath('resource.name', 'VIP');
+            ->assertOk()
+            ->assertJsonPath('resource.name', 'VIP')
+            ->assertJsonPath('resource.game_type_id', $this->typeId('ps5'));
+        $this->assertSame($this->typeId('ps5'), Resource::where('name', 'VIP')->value('game_type_id'));
+
+        $this->putJson('/api/admin/resources/'.$this->id('VIP'), ['name' => 'Seat 2'])
+            ->assertStatus(422)->assertJsonValidationErrors('name');
+        $this->putJson('/api/admin/resources/'.$this->id('VIP'), ['name' => 'VIP 2'])
+            ->assertOk()->assertJsonPath('resource.name', 'VIP 2');
     }
 
     public function test_reorder_saves_the_new_order(): void

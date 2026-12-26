@@ -47,12 +47,12 @@ function AddForm({ r, onOpenRateCard }) {
   )
 }
 
-function EditRow({ r }) {
+function EditRow({ r, type }) {
   const e = r.editing
   return (
     <form className="rs-edit" onSubmit={r.saveEdit} noValidate>
       <input aria-label="Resource name" value={e.name} maxLength={50} autoFocus aria-invalid={r.editNameTaken} onChange={(ev) => r.changeEdit({ name: ev.target.value })} />
-      <TypeSelect types={r.types} value={e.typeId} onChange={(v) => r.changeEdit({ typeId: v })} />
+      <span className={`rs-badge rs-badge-${type?.slug ?? 'x'}`} title="Game type can't be changed after a station is added">{type?.name ?? 'Unknown'}</span>
       <button type="submit" className="btn btn-primary btn-sm" disabled={!e.name.trim() || r.editNameTaken || e.saving}>{e.saving ? 'Saving…' : 'Save'}</button>
       <button type="button" className="btn btn-ghost btn-sm" onClick={r.cancelEdit} disabled={e.saving}>Cancel</button>
       {(r.editNameTaken || e.error) && <p className="rs-hint is-bad">{r.editNameTaken ? r.duplicateMessage : e.error}</p>}
@@ -78,7 +78,7 @@ function Row({ r, res, index, last }) {
         onDragEnd={r.drag.end}
       >⠿</span>
       <input type="checkbox" aria-label={`Select ${res.name}`} checked={r.selected.has(res.id)} onChange={() => r.toggleSelect(res.id)} />
-      {editing ? <EditRow r={r} /> : (
+      {editing ? <EditRow r={r} type={type} /> : (
         <>
           <div className="rs-main">
             <strong>{res.name}</strong>

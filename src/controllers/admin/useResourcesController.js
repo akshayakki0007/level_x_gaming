@@ -1,7 +1,7 @@
 // Controller: Manage Resources — list, add form, inline edit, select + bulk delete, and reordering.
 import { useEffect, useRef, useState } from 'react'
 import {
-  addResource, deleteResource, deleteResources, listResources, saveOrder, updateResource,
+  addResource, deleteResource, deleteResources, listResources, renameResource, saveOrder,
 } from '../../models/admin/resourcesModel.js'
 import { DUPLICATE_NAME, isNameTaken } from '../../models/admin/resourceNames.js'
 import { moveItem } from '../../models/admin/resourceOrder.js'
@@ -22,7 +22,7 @@ export function useResourcesController() {
 
   // List
   const [selected, setSelected] = useState(() => new Set())
-  const [editing, setEditing] = useState(null) // { id, name, typeId, saving, error }
+  const [editing, setEditing] = useState(null) // { id, name, saving, error } — only the name can change
   const [busyIds, setBusyIds] = useState(() => new Set())
   const [dragFrom, setDragFrom] = useState(null)
   const [dragOver, setDragOver] = useState(null)
@@ -113,7 +113,7 @@ export function useResourcesController() {
   const allSelected = resources.length > 0 && selected.size === resources.length
   const toggleSelectAll = () => setSelected(allSelected ? new Set() : new Set(resources.map((r) => r.id)))
 
-  const startEdit = (res) => setEditing({ id: res.id, name: res.name, typeId: String(res.game_type_id), saving: false, error: '' })
+  const startEdit = (res) => setEditing({ id: res.id, name: res.name, saving: false, error: '' })
   const cancelEdit = () => setEditing(null)
   const changeEdit = (patch) => setEditing((e) => ({ ...e, ...patch, error: '' }))
   const editNameTaken = !!editing && isNameTaken(resources, editing.name, editing.id)
@@ -122,7 +122,7 @@ export function useResourcesController() {
     if (!editing || !editing.name.trim() || editNameTaken || editing.saving) return
     setEditing((x) => ({ ...x, saving: true, error: '' }))
     try {
-      const { resource } = await updateResource(editing.id, { name: editing.name.trim(), gameTypeId: Number(editing.typeId) })
+      const { resource } = await renameResource(editing.id, editing.name.trim())
       setResources((r) => r.map((x) => (x.id === resource.id ? resource : x)))
       setEditing(null)
     } catch (err) {

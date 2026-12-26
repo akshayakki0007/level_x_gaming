@@ -43,11 +43,11 @@ class ResourceController extends Controller
         return response()->json(['resources' => [$resource->only(Resource::FIELDS)]], 201);
     }
 
+    /** Rename a station. Its game type is fixed once added (to change it, delete and add again). */
     public function update(Request $request, Resource $resource): array
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:50', $this->uniqueName($resource->id)],
-            'game_type_id' => ['required', 'integer', 'exists:game_types,id'],
         ]);
 
         $this->guardDuplicate(fn () => $resource->update($data));
