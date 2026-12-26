@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AuthController;
+use App\Http\Controllers\Admin\ResourceController;
 use Illuminate\Support\Facades\Route;
 
 // All routes here are served under /api.
@@ -14,5 +15,10 @@ Route::prefix('admin')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('/me', [AuthController::class, 'me']);
         Route::post('/logout', [AuthController::class, 'logout']);
+
+        // Rate Card: stations of each game type.
+        Route::get('/resources', [ResourceController::class, 'index']);
+        Route::post('/resources', [ResourceController::class, 'store']);
+        Route::delete('/resources/{resource}', [ResourceController::class, 'destroy']);
     });
 });
