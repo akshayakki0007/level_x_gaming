@@ -217,13 +217,13 @@
 .rs-add:not(.is-open) .rs-add-chevron { transform: rotate(180deg); }
 .rs-add-body { padding: 20px; display: grid; gap: 14px; }
 .rs-add-body[hidden] { display: none; }
-.rs-add-fields { display: grid; grid-template-columns: 1fr 1fr 110px; gap: 16px; }
+.rs-add-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .rs-add-fields .adm-field { margin: 0; }
 .rs-req { color: #f87171; font-weight: 700; }
 .adm-field select, .rs-edit input, .rs-edit select { width: 100%; font: inherit; color: var(--text); background: rgba(255, 255, 255, .04); border: 1px solid var(--line-2); border-radius: 10px; padding: 11px 14px; outline: none; }
 .adm-field select:focus, .rs-edit input:focus, .rs-edit select:focus { border-color: var(--primary-light); box-shadow: 0 0 0 3px rgba(var(--primary-rgb), .25); }
 select option { background: var(--card); }
-.adm-field input[aria-invalid="true"] { border-color: rgba(239, 68, 68, .6); }
+.adm-field input[aria-invalid="true"], .rs-edit input[aria-invalid="true"] { border-color: rgba(239, 68, 68, .6); }
 .rs-hint { margin: 0; font-size: 13px; color: var(--muted); }
 .rs-hint.is-bad { color: #fca5a5; }
 .rs-info { margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 14px; font-size: 14px; color: var(--muted); background: rgba(var(--primary-rgb), .08); border: 1px solid rgba(var(--primary-rgb), .25); border-radius: 10px; }

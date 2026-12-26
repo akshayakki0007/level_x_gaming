@@ -23,14 +23,9 @@ class ResourceApiTest extends TestCase
         return GameType::where('slug', $slug)->firstOrFail()->id;
     }
 
-    private function add(string $name, string $slug = 'ps5', $quantity = null)
+    private function add(string $name, string $slug = 'ps5', array $extra = [])
     {
-        $body = ['name' => $name, 'game_type_id' => $this->typeId($slug)];
-        if ($quantity !== null) {
-            $body['quantity'] = $quantity;
-        }
-
-        return $this->postJson('/api/admin/resources', $body);
+        return $this->postJson('/api/admin/resources', ['name' => $name, 'game_type_id' => $this->typeId($slug)] + $extra);
     }
 
     private function names(): array
@@ -80,13 +75,24 @@ class ResourceApiTest extends TestCase
         $this->assertSame(1, Resource::count());
     }
 
-    public function test_adding_several_numbers_them_using_free_numbers(): void
+    public function test_names_are_unique_ignoring_upper_and_lower_case(): void
     {
         $this->signIn();
-        $this->add('PS5 2');
-        $res = $this->add('PS5', 'ps5', 3)->assertCreated();
+        $this->add('VIP Station');
+        $this->add('vip station', 'ps4')->assertStatus(422)->assertJsonPath('errors.name.0', 'A station with this name already exists.');
+        $this->add('Seat 1');
+        $this->putJson('/api/admin/resources/'.$this->id('Seat 1'), ['name' => 'VIP STATION', 'game_type_id' => $this->typeId('ps5')])
+            ->assertStatus(422)->assertJsonValidationErrors('name');
+        $this->putJson('/api/admin/resources/'.$this->id('VIP Station'), ['name' => 'vip station', 'game_type_id' => $this->typeId('ps5')])
+            ->assertOk()->assertJsonPath('resource.name', 'vip station');
+    }
 
-        $this->assertSame(['PS5 1', 'PS5 3', 'PS5 4'], array_column($res->json('resources'), 'name'));
+    public function test_each_add_creates_exactly_one_station(): void
+    {
+        $this->signIn();
+        $res = $this->add('PS5', 'ps5', ['quantity' => 3])->assertCreated();
+        $this->assertSame(['PS5'], array_column($res->json('resources'), 'name'));
+        $this->assertSame(1, Resource::count());
     }
 
     public function test_new_stations_go_to_the_end_of_the_list(): void
@@ -94,7 +100,8 @@ class ResourceApiTest extends TestCase
         $this->signIn();
         $this->add('Sim', 'steering-wheel');
         $this->add('PS4', 'ps4');
-        $this->add('PS5', 'ps5', 2);
+        $this->add('PS5 1', 'ps5');
+        $this->add('PS5 2', 'ps5');
 
         $this->assertSame(['Sim', 'PS4', 'PS5 1', 'PS5 2'], $this->names());
         $this->assertSame([1, 2, 3, 4], Resource::orderBy('id')->pluck('sort_order')->all());
@@ -103,9 +110,6 @@ class ResourceApiTest extends TestCase
     public function test_add_validation(): void
     {
         $this->signIn();
-        foreach ([0, 11, 2.5, ''] as $bad) {
-            $this->add('X', 'ps5', $bad)->assertStatus(422)->assertJsonValidationErrors('quantity');
-        }
         $this->add('   ')->assertStatus(422)->assertJsonValidationErrors('name');
         $this->add(str_repeat('a', 51))->assertStatus(422)->assertJsonValidationErrors('name');
         $this->postJson('/api/admin/resources', ['name' => 'X', 'game_type_id' => 999])

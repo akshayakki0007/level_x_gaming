@@ -5,16 +5,19 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\GameType;
 use App\Models\Resource;
+use Closure;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /** Manage Resources: the stations (machines) in the cafe, their game type and display order. */
 class ResourceController extends Controller
 {
+    private const DUPLICATE = 'A station with this name already exists.';
+
     public function index(): array
     {
         return [
@@ -23,44 +26,31 @@ class ResourceController extends Controller
         ];
     }
 
-    /**
-     * Add stations. quantity 1 (default) → one station with the typed name;
-     * more → "<name> 1", "<name> 2"… using the lowest numbers not already taken. New stations go to the end.
-     */
+    /** Add one station with the typed name. New stations go to the end of the list. */
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:50'],
+            'name' => ['required', 'string', 'max:50', $this->uniqueName()],
             'game_type_id' => ['required', 'integer', 'exists:game_types,id'],
-            'quantity' => ['sometimes', 'integer', 'min:1', 'max:10'],
         ]);
-        $quantity = (int) ($data['quantity'] ?? 1);
 
-        $created = DB::transaction(function () use ($data, $quantity) {
-            $names = $quantity === 1 ? [$data['name']] : $this->freeNumberedNames($data['name'], $quantity);
-            if ($quantity === 1 && Resource::where('name', $data['name'])->exists()) {
-                throw ValidationException::withMessages(['name' => 'A station with this name already exists.']);
-            }
-            $order = (int) Resource::max('sort_order');
+        $resource = $this->guardDuplicate(fn () => DB::transaction(fn () => Resource::create([
+            'game_type_id' => $data['game_type_id'],
+            'name' => $data['name'],
+            'sort_order' => (int) Resource::max('sort_order') + 1,
+        ])));
 
-            return collect($names)->values()->map(fn ($name, $i) => Resource::create([
-                'game_type_id' => $data['game_type_id'],
-                'name' => $name,
-                'sort_order' => $order + $i + 1,
-            ]));
-        });
-
-        return response()->json(['resources' => $created->map->only(Resource::FIELDS)->values()], 201);
+        return response()->json(['resources' => [$resource->only(Resource::FIELDS)]], 201);
     }
 
     public function update(Request $request, Resource $resource): array
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:50', Rule::unique('resources', 'name')->ignore($resource->id)],
+            'name' => ['required', 'string', 'max:50', $this->uniqueName($resource->id)],
             'game_type_id' => ['required', 'integer', 'exists:game_types,id'],
-        ], ['name.unique' => 'A station with this name already exists.']);
+        ]);
 
-        $resource->update($data);
+        $this->guardDuplicate(fn () => $resource->update($data));
 
         return ['resource' => $resource->only(Resource::FIELDS)];
     }
@@ -101,17 +91,26 @@ class ResourceController extends Controller
         return response()->noContent();
     }
 
-    /** @return string[] "<base> n" for the lowest n not already used by a station name. */
-    private function freeNumberedNames(string $base, int $count): array
+    /** Station names are unique, ignoring upper/lower case ("VIP Station" = "vip station"). */
+    private function uniqueName(?int $ignoreId = null): Closure
     {
-        $taken = Resource::where('name', 'like', $base.' %')->pluck('name')->map(fn ($n) => mb_strtolower($n))->flip();
-        $names = [];
-        for ($n = 1; count($names) < $count; $n++) {
-            if (! $taken->has(mb_strtolower("$base $n"))) {
-                $names[] = "$base $n";
+        return function (string $attribute, mixed $value, Closure $fail) use ($ignoreId) {
+            $taken = Resource::whereRaw('LOWER(name) = ?', [mb_strtolower((string) $value)])
+                ->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))
+                ->exists();
+            if ($taken) {
+                $fail(self::DUPLICATE);
             }
-        }
+        };
+    }
 
-        return $names;
+    /** Two admins saving the same name at the same moment: the unique index catches it; answer 422, not 500. */
+    private function guardDuplicate(Closure $write): mixed
+    {
+        try {
+            return $write();
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['name' => self::DUPLICATE]);
+        }
     }
 }

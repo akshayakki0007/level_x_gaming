@@ -25,24 +25,14 @@ function AddForm({ r, onOpenRateCard }) {
         <div className="rs-add-fields">
           <label className="adm-field">
             <span>Resource Name <b className="rs-req">*</b></span>
-            <input value={r.name} onChange={(e) => r.setName(e.target.value)} placeholder="e.g., Seat 1, VIP Station" maxLength={50} />
+            <input value={r.name} onChange={(e) => r.setName(e.target.value)} placeholder="e.g., Seat 1, VIP Station" maxLength={50} aria-invalid={r.nameTaken} />
           </label>
           <label className="adm-field">
             <span>Game Type <b className="rs-req">*</b></span>
             <TypeSelect types={r.types} value={r.typeId} onChange={r.setTypeId} />
           </label>
-          <label className="adm-field rs-qty">
-            <span>How many</span>
-            <input
-              type="number" min="1" max={r.maxPerAdd} step="1" inputMode="numeric"
-              value={r.quantity} onChange={(e) => r.setQuantity(e.target.value)} aria-invalid={!r.qtyValid}
-            />
-          </label>
         </div>
-        {Number(r.quantity) > 1 && r.qtyValid && r.name.trim() && (
-          <p className="rs-hint">Creates {r.name.trim()} 1 … {r.name.trim()} {r.quantity} (skipping names already used).</p>
-        )}
-        {!r.qtyValid && <p className="rs-hint is-bad">How many must be a whole number from 1 to {r.maxPerAdd}.</p>}
+        {r.nameTaken && <p className="rs-hint is-bad" role="alert">{r.duplicateMessage}</p>}
         <p className="rs-info">
           <AdminIcon d={INFO} size={16} /> Missing a game type?{' '}
           <button type="button" className="rs-link" onClick={onOpenRateCard}>Enable more in Rate Card</button>
@@ -61,11 +51,11 @@ function EditRow({ r }) {
   const e = r.editing
   return (
     <form className="rs-edit" onSubmit={r.saveEdit} noValidate>
-      <input aria-label="Resource name" value={e.name} maxLength={50} autoFocus onChange={(ev) => r.changeEdit({ name: ev.target.value })} />
+      <input aria-label="Resource name" value={e.name} maxLength={50} autoFocus aria-invalid={r.editNameTaken} onChange={(ev) => r.changeEdit({ name: ev.target.value })} />
       <TypeSelect types={r.types} value={e.typeId} onChange={(v) => r.changeEdit({ typeId: v })} />
-      <button type="submit" className="btn btn-primary btn-sm" disabled={!e.name.trim() || e.saving}>{e.saving ? 'Saving…' : 'Save'}</button>
+      <button type="submit" className="btn btn-primary btn-sm" disabled={!e.name.trim() || r.editNameTaken || e.saving}>{e.saving ? 'Saving…' : 'Save'}</button>
       <button type="button" className="btn btn-ghost btn-sm" onClick={r.cancelEdit} disabled={e.saving}>Cancel</button>
-      {e.error && <p className="rs-hint is-bad">{e.error}</p>}
+      {(r.editNameTaken || e.error) && <p className="rs-hint is-bad">{r.editNameTaken ? r.duplicateMessage : e.error}</p>}
     </form>
   )
 }

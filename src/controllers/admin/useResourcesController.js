@@ -1,11 +1,11 @@
 // Controller: Manage Resources — list, add form, inline edit, select + bulk delete, and reordering.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
-  MAX_PER_ADD, addResources, deleteResource, deleteResources, listResources, saveOrder, updateResource,
+  addResource, deleteResource, deleteResources, listResources, saveOrder, updateResource,
 } from '../../models/admin/resourcesModel.js'
+import { DUPLICATE_NAME, isNameTaken } from '../../models/admin/resourceNames.js'
 import { moveItem } from '../../models/admin/resourceOrder.js'
-
-const isWholeIn = (v, min, max) => { const n = Number(v); return v !== '' && Number.isInteger(n) && n >= min && n <= max }
+import { createLatestOnlyQueue } from '../../models/admin/saveQueue.js'
 
 export function useResourcesController() {
   const [types, setTypes] = useState([])
@@ -17,7 +17,6 @@ export function useResourcesController() {
   const [formOpen, setFormOpen] = useState(true)
   const [name, setName] = useState('')
   const [typeId, setTypeId] = useState('')
-  const [quantity, setQuantity] = useState('1')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -43,10 +42,10 @@ export function useResourcesController() {
   }, [])
 
   const typeOf = (id) => types.find((t) => t.id === id)
-  const qtyValid = isWholeIn(quantity, 1, MAX_PER_ADD)
-  const canAdd = name.trim() !== '' && !!typeId && qtyValid && !saving
+  const nameTaken = isNameTaken(resources, name)
+  const canAdd = name.trim() !== '' && !nameTaken && !!typeId && !saving
 
-  const resetForm = () => { setName(''); setQuantity('1'); setError('') }
+  const resetForm = () => { setName(''); setError('') }
 
   const add = async (e) => {
     e.preventDefault()
@@ -54,7 +53,7 @@ export function useResourcesController() {
     setSaving(true)
     setError('')
     try {
-      const data = await addResources({ name: name.trim(), gameTypeId: Number(typeId), quantity: Number(quantity) })
+      const data = await addResource({ name: name.trim(), gameTypeId: Number(typeId) })
       setResources((r) => [...r, ...data.resources])
       resetForm()
     } catch (err) {
@@ -74,6 +73,7 @@ export function useResourcesController() {
     const gone = new Set(ids)
     setResources((r) => r.filter((x) => !gone.has(x.id)))
     setSelected((s) => new Set([...s].filter((id) => !gone.has(id))))
+    setEditing((e) => (e && gone.has(e.id) ? null : e))
   }
 
   const remove = async (res) => {
@@ -116,9 +116,10 @@ export function useResourcesController() {
   const startEdit = (res) => setEditing({ id: res.id, name: res.name, typeId: String(res.game_type_id), saving: false, error: '' })
   const cancelEdit = () => setEditing(null)
   const changeEdit = (patch) => setEditing((e) => ({ ...e, ...patch, error: '' }))
+  const editNameTaken = !!editing && isNameTaken(resources, editing.name, editing.id)
   const saveEdit = async (e) => {
     e.preventDefault()
-    if (!editing || !editing.name.trim() || editing.saving) return
+    if (!editing || !editing.name.trim() || editNameTaken || editing.saving) return
     setEditing((x) => ({ ...x, saving: true, error: '' }))
     try {
       const { resource } = await updateResource(editing.id, { name: editing.name.trim(), gameTypeId: Number(editing.typeId) })
@@ -129,17 +130,22 @@ export function useResourcesController() {
     }
   }
 
-  const move = async (from, to) => {
-    const before = resources
+  // Reorders save one at a time (newest order wins). If a save fails, reload the list from the server
+  // rather than restoring an old snapshot, so later adds, edits and deletes are kept.
+  const resourcesRef = useRef(resources)
+  useEffect(() => { resourcesRef.current = resources }, [resources])
+  const [orderQueue] = useState(() => createLatestOnlyQueue(saveOrder, (err) => {
+    window.alert(`Could not save the new order: ${err.message}`)
+    listResources().then((data) => setResources(data.resources)).catch(() => {})
+  }))
+
+  const move = (from, to) => {
+    const before = resourcesRef.current
     const after = moveItem(before, from, to)
     if (after === before) return
+    resourcesRef.current = after
     setResources(after)
-    try {
-      await saveOrder(after.map((r) => r.id))
-    } catch (err) {
-      setResources(before)
-      window.alert(`Could not save the new order: ${err.message}`)
-    }
+    orderQueue.push(after.map((r) => r.id))
   }
 
   const drag = {
@@ -154,10 +160,10 @@ export function useResourcesController() {
   return {
     types, resources, loading, loadError, typeOf,
     formOpen, toggleForm: () => setFormOpen((o) => !o), cancelForm: () => { resetForm(); setFormOpen(false) },
-    name, setName, typeId, setTypeId, quantity, setQuantity, qtyValid, maxPerAdd: MAX_PER_ADD,
+    name, setName, nameTaken, typeId, setTypeId, duplicateMessage: DUPLICATE_NAME,
     canAdd, saving, error, add,
     selected, toggleSelect, allSelected, toggleSelectAll, removeSelected,
-    editing, startEdit, cancelEdit, changeEdit, saveEdit,
+    editing, editNameTaken, startEdit, cancelEdit, changeEdit, saveEdit,
     busyIds, remove, move, drag,
   }
 }
