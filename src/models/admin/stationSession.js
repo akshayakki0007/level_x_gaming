@@ -1,0 +1,46 @@
+// Model (pure): dashboard station sessions — the live timer and cost.
+// Same formula as api/app/Services/SessionPricing.php:
+// cost = rate × intervals started (at least 1) + accessories (fixed: price × qty; per interval: price × qty × intervals).
+
+/** Seconds played: wall time since start minus paused time. `now` is a ms timestamp on the server's clock. */
+export function playedSeconds(s, now) {
+  if (!s) return 0
+  const end = s.ended_at ? Date.parse(s.ended_at) : s.paused_at ? Date.parse(s.paused_at) : now
+  return Math.max(0, Math.floor((end - Date.parse(s.started_at)) / 1000) - s.paused_seconds)
+}
+
+export const intervals = (s, now) => Math.max(1, Math.ceil(playedSeconds(s, now) / (Math.max(1, s.interval_min) * 60)))
+
+const round2 = (n) => Math.round(n * 100) / 100
+
+/** { units, play, accessories, total } — all zero when there is no session. */
+export function sessionCost(s, now) {
+  if (!s) return { units: 0, play: 0, accessories: 0, total: 0 }
+  const units = intervals(s, now)
+  const play = round2((s.rate ?? 0) * units)
+  const accessories = round2(s.accessories.reduce((sum, a) => sum + a.price * a.qty * (a.billing === 'per_interval' ? units : 1), 0))
+  return { units, play, accessories, total: round2(play + accessories) }
+}
+
+const pad = (n) => String(n).padStart(2, '0')
+export const formatClock = (sec) => `${pad(Math.floor(sec / 3600))}:${pad(Math.floor((sec % 3600) / 60))}:${pad(sec % 60)}`
+export const formatMoney = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+export const formatTime = (iso) => {
+  const d = new Date(iso)
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+}
+
+/** "/hr" for 60 minutes, otherwise "/30 min". */
+export const intervalLabel = (min) => (min === 60 ? '/hr' : `/${min} min`)
+
+export const rateFor = (rates, players) => rates.find((r) => r.players === players)?.price ?? null
+
+/** Quantity of an accessory in the session (0 when not added). */
+export const accessoryQty = (s, id) => s?.accessories.find((a) => a.id === id)?.qty ?? 0
+
+/** The accessories list to send after changing one accessory's quantity. */
+export function withAccessoryQty(s, id, qty) {
+  const list = s.accessories.map((a) => ({ id: a.id, qty: a.id === id ? qty : a.qty }))
+  if (!list.some((a) => a.id === id)) list.push({ id, qty })
+  return list.filter((a) => a.qty > 0)
+}

@@ -1,15 +1,11 @@
-// Controller: admin dashboard — current page, open menu groups, mobile menu and API status.
-import { useEffect, useState } from 'react'
-import { checkApiHealth } from '../../models/admin/authModel.js'
+// Controller: admin shell — current page, open menu groups and the mobile menu.
+import { useState } from 'react'
 import { ADMIN_MENU, findPage } from '../../models/admin/sections.js'
 
 export function useDashboardController() {
   const [active, setActive] = useState('dashboard')
   const [openGroups, setOpenGroups] = useState({ 'shop-setup': true })
   const [menuOpen, setMenuOpen] = useState(false)
-  const [apiOnline, setApiOnline] = useState(null) // null = still checking
-
-  useEffect(() => { checkApiHealth().then(setApiOnline) }, [])
 
   const page = findPage(active)
 
@@ -24,6 +20,5 @@ export function useDashboardController() {
     menuOpen,
     openMenu: () => setMenuOpen(true),
     closeMenu: () => setMenuOpen(false),
-    apiOnline,
   }
 }

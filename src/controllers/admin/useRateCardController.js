@@ -34,7 +34,16 @@ export function useRateCardController() {
       })
       .catch((e) => { if (live) setLoadError(e.message) })
       .finally(() => { if (live) setLoading(false) })
-    return () => { live = false }
+    // A session may start or end on the Dashboard meanwhile: refresh which cards are locked, keeping any edits.
+    const refreshLocks = () => listRateCard()
+      .then((data) => {
+        if (!live) return
+        const locks = new Map(data.types.map((t) => [t.id, t.live_stations]))
+        setTypes((ts) => ts.map((t) => (locks.has(t.id) ? { ...t, live_stations: locks.get(t.id) } : t)))
+      })
+      .catch(() => {})
+    window.addEventListener('focus', refreshLocks)
+    return () => { live = false; window.removeEventListener('focus', refreshLocks) }
   }, [])
 
   // Any edit clears "Saved"/errors — but never the saving flag of a save in flight.

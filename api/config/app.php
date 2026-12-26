@@ -67,6 +67,12 @@ return [
 
     'timezone' => 'UTC',
 
+    // The cafe's own clock: which day of the week it is and whether happy hours apply.
+    'shop_timezone' => env('SHOP_TIMEZONE', 'Asia/Kolkata'),
+
+    // Name printed on invoices.
+    'shop_name' => env('SHOP_NAME', 'LEVEL X Esport Arena'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

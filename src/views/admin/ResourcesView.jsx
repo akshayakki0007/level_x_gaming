@@ -64,6 +64,8 @@ function Row({ r, res, index, last }) {
   const type = r.typeOf(res.game_type_id)
   const busy = r.busyIds.has(res.id)
   const editing = r.editing?.id === res.id
+  const live = r.inSession(res)
+  const lockTip = live ? 'In a session — finish or reset it on the Dashboard first' : undefined
   const cls = ['rs-row', r.drag.from === index && 'is-dragging', r.drag.overIndex === index && r.drag.from !== index && 'is-over'].filter(Boolean).join(' ')
   return (
     <li className={cls} onDragOver={(e) => r.drag.over(index, e)} onDrop={(e) => r.drag.drop(index, e)}>
@@ -77,18 +79,18 @@ function Row({ r, res, index, last }) {
         onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(res.id)); r.drag.start(index) }}
         onDragEnd={r.drag.end}
       >⠿</span>
-      <input type="checkbox" aria-label={`Select ${res.name}`} checked={r.selected.has(res.id)} onChange={() => r.toggleSelect(res.id)} />
+      <input type="checkbox" aria-label={`Select ${res.name}`} checked={r.selected.has(res.id)} onChange={() => r.toggleSelect(res.id)} disabled={live} title={lockTip} />
       {editing ? <EditRow r={r} type={type} /> : (
         <>
           <div className="rs-main">
             <strong>{res.name}</strong>
             <span className={`rs-badge rs-badge-${type?.slug ?? 'x'}`}>{type?.name ?? 'Unknown'}</span>
-            <span className={`rs-status is-${res.status}`}>● {STATUS_LABEL[res.status] ?? res.status}</span>
+            <span className={`rs-status is-${res.status}`}>● {live ? 'In session' : STATUS_LABEL[res.status] ?? res.status}</span>
             <code className="rs-id">ID: {res.id}</code>
           </div>
           <div className="rs-row-actions">
-            <button type="button" className="rs-btn" onClick={() => r.startEdit(res)} disabled={busy}>Edit</button>
-            <button type="button" className="rs-btn is-danger" onClick={() => r.remove(res)} disabled={busy}>Delete</button>
+            <button type="button" className="rs-btn" onClick={() => r.startEdit(res)} disabled={busy || live} title={lockTip}>Edit</button>
+            <button type="button" className="rs-btn is-danger" onClick={() => r.remove(res)} disabled={busy || live} title={lockTip}>Delete</button>
           </div>
         </>
       )}
@@ -111,7 +113,7 @@ export function ResourcesView({ onOpenRateCard }) {
           <h2>All Resources <span className="adm-muted">({r.resources.length})</span></h2>
           {r.resources.length > 0 && (
             <label className="rs-selectall">
-              <input type="checkbox" checked={r.allSelected} onChange={r.toggleSelectAll} /> Select all
+              <input type="checkbox" checked={r.allSelected} onChange={r.toggleSelectAll} disabled={!r.canSelectAll} /> Select all
             </label>
           )}
           {r.selected.size > 0 && (

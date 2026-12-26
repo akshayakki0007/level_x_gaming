@@ -3,16 +3,19 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\GameSession;
 use App\Models\GameType;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Validator;
 
 /**
  * Rate Card for each game type that has stations: Day Pricing, Accessories and Happy Hours.
  * Days are 1 = Monday … 7 = Sunday. The game type's name is not edited here.
+ * While any of its stations has a session running on the Dashboard, a card can be viewed but not changed.
  */
 class RateCardController extends Controller
 {
@@ -28,6 +31,7 @@ class RateCardController extends Controller
     /** Save a whole card: interval, players, day prices, accessories and happy hours (each list replaced). */
     public function update(Request $request, GameType $gameType): array
     {
+        $this->mustNotBeInSession($gameType);
         $happyOn = $request->boolean('happy_hours.is_enabled');
         $happyDays = (array) $request->input('happy_hours.days', []);
 
@@ -95,12 +99,30 @@ class RateCardController extends Controller
     /** Clear day and happy-hour prices (accessories and settings stay). */
     public function clearPrices(GameType $gameType): Response
     {
+        $this->mustNotBeInSession($gameType);
         DB::transaction(function () use ($gameType) {
             $gameType->rates()->delete();
             $gameType->happyHourRates()->delete();
         });
 
         return response()->noContent();
+    }
+
+    /** Names of this game type's stations that have a session running or paused. */
+    private function liveStations(GameType $gameType): array
+    {
+        return GameSession::active()->where('game_sessions.game_type_id', $gameType->id)
+            ->join('resources', 'resources.id', '=', 'game_sessions.resource_id')
+            ->orderBy('resources.sort_order')->pluck('resources.name')->all();
+    }
+
+    private function mustNotBeInSession(GameType $gameType): void
+    {
+        if ($names = $this->liveStations($gameType)) {
+            throw ValidationException::withMessages([
+                'session' => implode(', ', $names).' '.(count($names) > 1 ? 'have' : 'has').' a session running. Finish or reset it on the Dashboard to change these prices.',
+            ]);
+        }
     }
 
     private function relations(): array
@@ -144,6 +166,7 @@ class RateCardController extends Controller
                 'prices' => $t->happyHourRates->map($price)->values(),
             ] : self::HAPPY_DEFAULTS,
             'resources' => $t->resources->map(fn ($r) => ['id' => $r->id, 'name' => $r->name])->values(),
+            'live_stations' => $this->liveStations($t),
         ];
     }
 }

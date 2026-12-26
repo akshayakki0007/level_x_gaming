@@ -38,8 +38,21 @@ export function useResourcesController() {
       })
       .catch((e) => { if (live) setLoadError(e.message) })
       .finally(() => { if (live) setLoading(false) })
-    return () => { live = false }
+    // Sessions start and end on the Dashboard: refresh each station's status when the admin comes back to this tab.
+    const refreshStatus = () => listResources()
+      .then((data) => {
+        if (!live) return
+        const status = new Map(data.resources.map((x) => [x.id, x.status]))
+        setResources((list) => list.map((x) => (status.has(x.id) ? { ...x, status: status.get(x.id) } : x)))
+        setSelected((sel) => new Set([...sel].filter((id) => status.get(id) !== 'busy')))
+      })
+      .catch(() => {})
+    window.addEventListener('focus', refreshStatus)
+    return () => { live = false; window.removeEventListener('focus', refreshStatus) }
   }, [])
+
+  // A station with a session running on the Dashboard can't be renamed, deleted or selected.
+  const inSession = (res) => res.status === 'busy'
 
   const typeOf = (id) => types.find((t) => t.id === id)
   const nameTaken = isNameTaken(resources, name)
@@ -105,15 +118,17 @@ export function useResourcesController() {
   }
 
   const toggleSelect = (id) => setSelected((s) => {
+    if (resources.some((x) => x.id === id && inSession(x))) return s
     const next = new Set(s)
     if (next.has(id)) next.delete(id)
     else next.add(id)
     return next
   })
-  const allSelected = resources.length > 0 && selected.size === resources.length
-  const toggleSelectAll = () => setSelected(allSelected ? new Set() : new Set(resources.map((r) => r.id)))
+  const selectable = resources.filter((x) => !inSession(x))
+  const allSelected = selectable.length > 0 && selected.size === selectable.length
+  const toggleSelectAll = () => setSelected(allSelected ? new Set() : new Set(selectable.map((r) => r.id)))
 
-  const startEdit = (res) => setEditing({ id: res.id, name: res.name, saving: false, error: '' })
+  const startEdit = (res) => !inSession(res) && setEditing({ id: res.id, name: res.name, saving: false, error: '' })
   const cancelEdit = () => setEditing(null)
   const changeEdit = (patch) => setEditing((e) => ({ ...e, ...patch, error: '' }))
   const editNameTaken = !!editing && isNameTaken(resources, editing.name, editing.id)
@@ -162,7 +177,7 @@ export function useResourcesController() {
     formOpen, toggleForm: () => setFormOpen((o) => !o), cancelForm: () => { resetForm(); setFormOpen(false) },
     name, setName, nameTaken, typeId, setTypeId, duplicateMessage: DUPLICATE_NAME,
     canAdd, saving, error, add,
-    selected, toggleSelect, allSelected, toggleSelectAll, removeSelected,
+    selected, toggleSelect, allSelected, canSelectAll: selectable.length > 0, toggleSelectAll, removeSelected, inSession,
     editing, editNameTaken, startEdit, cancelEdit, changeEdit, saveEdit,
     busyIds, remove, move, drag,
   }

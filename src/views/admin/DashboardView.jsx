@@ -2,38 +2,13 @@ import { useDashboardController } from '../../controllers/admin/useDashboardCont
 import { CHEVRON_UP } from '../../models/admin/sections.js'
 import { AdminBrand } from './AdminBrand.jsx'
 import { AdminIcon } from './AdminIcon.jsx'
+import { CustomersView } from './CustomersView.jsx'
 import { RateCardView } from './RateCardView.jsx'
 import { ResourcesView } from './ResourcesView.jsx'
+import { StationsView } from './StationsView.jsx'
 
 const EXTERNAL = 'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3'
 const BURGER = 'M3 6h18M3 12h18M3 18h18'
-
-function Overview({ user, apiOnline }) {
-  return (
-    <>
-      <section className="adm-card adm-welcome">
-        <h2>Welcome back, {user.name || 'Admin'} 👋</h2>
-        <p className="adm-muted">This is the LEVEL X admin panel. Content tools will appear in the menu as they are added.</p>
-      </section>
-      <div className="adm-grid">
-        <div className="adm-card adm-stat">
-          <span className="adm-muted">API status</span>
-          <strong className={apiOnline === false ? 'is-bad' : apiOnline ? 'is-good' : ''}>
-            {apiOnline === null ? 'Checking…' : apiOnline ? 'Connected' : 'Offline'}
-          </strong>
-        </div>
-        <div className="adm-card adm-stat">
-          <span className="adm-muted">Signed in as</span>
-          <strong>{user.email}</strong>
-        </div>
-        <div className="adm-card adm-stat">
-          <span className="adm-muted">Session</span>
-          <strong>Expires in 12 hours</strong>
-        </div>
-      </div>
-    </>
-  )
-}
 
 function ComingSoon({ section }) {
   return (
@@ -109,8 +84,9 @@ export function DashboardView({ user, onLogout }) {
           </div>
         </header>
 
-        <main className="adm-content">
-          {d.active === 'dashboard' ? <Overview user={user} apiOnline={d.apiOnline} />
+        <main className={`adm-content${d.active === 'dashboard' ? ' is-wide' : ''}`}>
+          {d.active === 'dashboard' ? <StationsView onOpenResources={() => d.select('resources')} />
+            : d.active === 'customers' ? <CustomersView />
             : d.active === 'rate-card' ? <RateCardView onOpenResources={() => d.select('resources')} />
             : d.active === 'resources' ? <ResourcesView onOpenRateCard={() => d.select('rate-card')} />
             : <ComingSoon section={d.page} />}

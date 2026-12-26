@@ -6,6 +6,7 @@ const TRASH = 'M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 
 const CHEVRON_DOWN = 'M6 9l6 6 6-6'
 const PLUS = 'M12 5v14M5 12h14'
 const X = 'M18 6 6 18M6 6l12 12'
+const LOCK = 'M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM7 11V7a5 5 0 0 1 10 0v4'
 const ICON = {
   day: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
   accessories: 'M6 11h4M8 9v4M15 12h.01M18 10h.01M17.3 5H6.7a4 4 0 0 0-4 3.6L2 15a3 3 0 0 0 5.4 2l1.5-2h6.2l1.5 2a3 3 0 0 0 5.4-2l-.7-6.4A4 4 0 0 0 17.3 5z',
@@ -171,11 +172,22 @@ function Card({ c, r }) {
   const bodyId = `rc-prices-${id}`
   const interval = /^\d+$/.test(draft.interval) && Number(draft.interval) > 0 ? draft.interval : type.billing_interval_min
   const tabErr = { day: !!errors.prices, accessories: !!errors.accessories, happy: !!errors.happy }
+  // While a station of this type is in a session the card is view-only: tabs still switch, nothing else changes.
+  const live = type.live_stations ?? []
+  const locked = live.length > 0
   return (
-    <article className="adm-card rc2-card">
-      <button type="button" className="rc2-trash" title="Clear prices" aria-label={`Clear prices for ${type.name}`} onClick={() => r.clearPrices(id)} disabled={status.saving}>
-        <AdminIcon d={TRASH} size={16} />
-      </button>
+    <article className={`adm-card rc2-card${locked ? ' is-locked' : ''}`}>
+      {!locked && (
+        <button type="button" className="rc2-trash" title="Clear prices" aria-label={`Clear prices for ${type.name}`} onClick={() => r.clearPrices(id)} disabled={status.saving}>
+          <AdminIcon d={TRASH} size={16} />
+        </button>
+      )}
+      {locked && (
+        <p className="rc2-locked" role="status">
+          <AdminIcon d={LOCK} size={16} />
+          <span><strong>View only</strong> — {live.join(', ')} {live.length > 1 ? 'have' : 'has'} a session running. Finish or reset it on the Dashboard to change these prices.</span>
+        </p>
+      )}
 
       <div className="rc2-fields">
         <div className="adm-field">
@@ -184,7 +196,7 @@ function Card({ c, r }) {
         </div>
         <label className="adm-field rc2-interval">
           <span className="rc2-label">Billing Interval (min)</span>
-          <input type="number" min="1" max="1440" step="1" inputMode="numeric" value={draft.interval} onChange={(e) => r.setInterval(id, e.target.value)} aria-invalid={!!errors.interval} />
+          <input type="number" min="1" max="1440" step="1" inputMode="numeric" value={draft.interval} onChange={(e) => r.setInterval(id, e.target.value)} aria-invalid={!!errors.interval} disabled={locked} />
           {errors.interval && <small className="rc2-err">{errors.interval}</small>}
         </label>
       </div>
@@ -211,20 +223,22 @@ function Card({ c, r }) {
               </button>
             ))}
           </div>
-          {c.tab === 'day' && <DayTab c={c} r={r} interval={interval} />}
-          {c.tab === 'accessories' && <AccessoriesTab c={c} r={r} />}
-          {c.tab === 'happy' && <HappyTab c={c} r={r} />}
+          <fieldset className="rc2-lock" disabled={locked}>
+            {c.tab === 'day' && <DayTab c={c} r={r} interval={interval} />}
+            {c.tab === 'accessories' && <AccessoriesTab c={c} r={r} />}
+            {c.tab === 'happy' && <HappyTab c={c} r={r} />}
+          </fieldset>
         </div>
       </div>
 
       {status.error && <p className="adm-error" role="alert">{status.error}</p>}
-      <div className="rc2-actions">
+      {!locked && <div className="rc2-actions">
         {status.done && !c.dirty && <span className="rc2-saved">✓ Saved</span>}
         {c.dirty && <button type="button" className="btn btn-ghost btn-sm" onClick={() => r.reset(id)} disabled={status.saving}>Undo changes</button>}
         <button type="button" className="btn btn-primary btn-sm" onClick={() => r.save(id)} disabled={!c.dirty || status.saving}>
           {status.saving ? 'Saving…' : 'Save'}
         </button>
-      </div>
+      </div>}
     </article>
   )
 }
