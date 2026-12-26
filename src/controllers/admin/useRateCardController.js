@@ -1,25 +1,26 @@
-// Controller: Rate Card — one card per game type that has stations; each card edits its fixed prices and saves alone.
+// Controller: Rate Card — one card per game type that has stations. Each card has three tabs
+// (Day Pricing, Accessories, Happy Hours) and saves all of them together.
 import { useEffect, useState } from 'react'
 import { clearRateCardPrices, listRateCard, saveRateCard } from '../../models/admin/rateCardModel.js'
-import { MAX_PLAYERS, resizePrices, toDraft, toPayload, validateDraft, visiblePrices } from '../../models/admin/rateCardForm.js'
+import {
+  DAYS, addAccessory, addPlayer, copyMondayToAll, removeAccessory, removePlayer, toDraft, toPayload,
+  toggleHappyDay, updateAccessory, validateDraft,
+} from '../../models/admin/rateCardForm.js'
 
-// Compare what would be saved, so hidden boxes beyond Max players don't count as a change.
+// Compare what would be saved, so only real changes light up Save.
 const same = (a, b) => JSON.stringify(toPayload(a)) === JSON.stringify(toPayload(b))
+let keySeq = 0
+const newKey = () => `new${++keySeq}`
 
 export function useRateCardController() {
   const [types, setTypes] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [drafts, setDrafts] = useState({}) // id -> draft being edited
-  const [saved, setSaved] = useState({}) // id -> draft as last saved (to know what changed)
-  const [open, setOpen] = useState({}) // id -> prices section open
+  const [saved, setSaved] = useState({}) // id -> draft as last saved
+  const [open, setOpen] = useState({}) // id -> Prices & Settings open
+  const [tab, setTab] = useState({}) // id -> 'day' | 'accessories' | 'happy'
   const [status, setStatus] = useState({}) // id -> { saving, error, done }
-
-  const adopt = (type) => {
-    const d = toDraft(type)
-    setDrafts((x) => ({ ...x, [type.id]: d }))
-    setSaved((x) => ({ ...x, [type.id]: d }))
-  }
 
   useEffect(() => {
     let live = true
@@ -36,65 +37,85 @@ export function useRateCardController() {
     return () => { live = false }
   }, [])
 
-  const setCardStatus = (id, s) => setStatus((x) => ({ ...x, [id]: s }))
+  // Any edit clears "Saved"/errors — but never the saving flag of a save in flight.
+  const touch = (id) => setStatus((x) => (x[id]?.saving ? x : { ...x, [id]: {} }))
+  const edit = (id, fn) => { setDrafts((x) => ({ ...x, [id]: fn(x[id]) })); touch(id) }
 
-  const change = (id, field, value) => {
-    setDrafts((x) => {
-      const d = { ...x[id], [field]: value }
-      if (field === 'maxPlayers') d.prices = resizePrices(d.prices, Number(value))
-      return { ...x, [id]: d }
-    })
-    setCardStatus(id, {})
-  }
-  const changePrice = (id, index, value) => {
-    setDrafts((x) => ({ ...x, [id]: { ...x[id], prices: x[id].prices.map((p, i) => (i === index ? value : p)) } }))
-    setCardStatus(id, {})
-  }
+  const setGridCell = (grid) => (id, day, index, value) => edit(id, (d) => {
+    const g = grid === 'happy' ? d.happy.prices : d.prices
+    const next = { ...g, [day]: g[day].map((v, i) => (i === index ? value : v)) }
+    return grid === 'happy' ? { ...d, happy: { ...d.happy, prices: next } } : { ...d, prices: next }
+  })
 
   const save = async (id) => {
     const d = drafts[id]
-    if (Object.keys(validateDraft(d)).length) { setOpen((o) => ({ ...o, [id]: true })); return }
-    setCardStatus(id, { saving: true })
+    const errors = validateDraft(d)
+    if (Object.keys(errors).length) {
+      setOpen((o) => ({ ...o, [id]: true }))
+      const first = errors.prices ? 'day' : errors.accessories ? 'accessories' : errors.happy ? 'happy' : null
+      if (first) setTab((t) => ({ ...t, [id]: first }))
+      setStatus((x) => ({ ...x, [id]: { error: 'Please fix the boxes marked in red.' } }))
+      return
+    }
+    setStatus((x) => ({ ...x, [id]: { saving: true } }))
     try {
       const { type } = await saveRateCard(id, toPayload(d))
+      const next = toDraft(type)
       setTypes((ts) => ts.map((t) => (t.id === id ? type : t)))
-      adopt(type)
-      setCardStatus(id, { done: true })
+      setDrafts((x) => ({ ...x, [id]: next }))
+      setSaved((x) => ({ ...x, [id]: next }))
+      setStatus((x) => ({ ...x, [id]: { done: true } }))
     } catch (err) {
-      setCardStatus(id, { error: err.message })
+      setStatus((x) => ({ ...x, [id]: { error: err.message } }))
     }
   }
 
-  const reset = (id) => { setDrafts((x) => ({ ...x, [id]: saved[id] })); setCardStatus(id, {}) }
-
   const clearPrices = async (id) => {
     const t = types.find((x) => x.id === id)
-    if (!window.confirm(`Clear all prices for ${t.name}? Its stations stay in Manage Resources.`)) return
-    setCardStatus(id, { saving: true })
+    if (!window.confirm(`Clear all day and happy-hour prices for ${t.name}? Accessories and stations stay.`)) return
+    setStatus((x) => ({ ...x, [id]: { saving: true } }))
     try {
       await clearRateCardPrices(id)
-      const next = { ...t, prices: [] }
-      setTypes((ts) => ts.map((x) => (x.id === id ? next : x)))
-      adopt(next)
-      setCardStatus(id, {})
+      // Blank only the prices; keep any other unsaved edits on the card.
+      const blank = (d) => {
+        const empty = Object.fromEntries(DAYS.map(({ n }) => [n, Array(d.players).fill('')]))
+        return { ...d, prices: empty, happy: { ...d.happy, prices: empty } }
+      }
+      setDrafts((x) => ({ ...x, [id]: blank(x[id]) }))
+      setSaved((x) => ({ ...x, [id]: blank(x[id]) }))
+      setStatus((x) => ({ ...x, [id]: {} }))
     } catch (err) {
-      setCardStatus(id, { error: err.message })
+      setStatus((x) => ({ ...x, [id]: { error: err.message } }))
     }
   }
 
   return {
-    loading, loadError, maxPlayers: MAX_PLAYERS,
+    loading, loadError,
     cards: types.map((t) => {
       const draft = drafts[t.id]
       return {
-        type: t, draft, shownPrices: draft ? visiblePrices(draft) : [],
+        type: t, draft,
         errors: draft ? validateDraft(draft) : {},
         dirty: !!draft && !same(draft, saved[t.id]),
         open: !!open[t.id],
+        tab: tab[t.id] || 'day',
         status: status[t.id] || {},
       }
     }),
     toggle: (id) => setOpen((o) => ({ ...o, [id]: !o[id] })),
-    change, changePrice, save, reset, clearPrices,
+    setTab: (id, name) => setTab((t) => ({ ...t, [id]: name })),
+    setInterval: (id, v) => edit(id, (d) => ({ ...d, interval: v })),
+    setPrice: setGridCell('day'),
+    setHappyPrice: setGridCell('happy'),
+    addPlayer: (id) => edit(id, addPlayer),
+    removePlayer: (id) => edit(id, removePlayer),
+    copyMonday: (id) => edit(id, copyMondayToAll),
+    addAccessory: (id) => edit(id, (d) => addAccessory(d, newKey())),
+    updateAccessory: (id, key, patch) => edit(id, (d) => updateAccessory(d, key, patch)),
+    removeAccessory: (id, key) => edit(id, (d) => removeAccessory(d, key)),
+    setHappy: (id, patch) => edit(id, (d) => ({ ...d, happy: { ...d.happy, ...patch } })),
+    toggleHappyDay: (id, n) => edit(id, (d) => toggleHappyDay(d, n)),
+    reset: (id) => { setDrafts((x) => ({ ...x, [id]: saved[id] })); setStatus((x) => ({ ...x, [id]: {} })) },
+    save, clearPrices,
   }
 }

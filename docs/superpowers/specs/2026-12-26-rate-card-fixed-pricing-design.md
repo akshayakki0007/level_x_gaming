@@ -18,3 +18,13 @@
 - Seeded from the website's prices: PS5 60 min 1–4 players ₹150/250/400/500; PS4 ₹100/200/350/450; Steering Wheel 60 min 1 player ₹120; PC 1 player, no prices.
 
 **Builder's calls:** blank price boxes aren't saved; lowering Max players drops higher prices on save; changing the interval keeps the prices (they are "per interval"). Manage Resources' info line changes to "Add a station here and its game type appears in Rate Card for pricing."
+
+## Update — tabs (owner's request, approved)
+
+- Removed: AI assistance box, "Fixed Pricing" tab label. Game Type Name is read-only.
+- "Prices & Settings" now has three tabs (from the owner's screenshots; Grace Period and Bonus Time left out):
+  1. **Day Pricing** — Mon–Sun × player columns; + Add Player / × on last column (replaces Max players box); Copy Mon → All; weekend rows highlighted.
+  2. **Accessories** — name, billing (Fixed Price = once per session, Per Interval = every billing interval), price; add/remove rows.
+  3. **Happy Hours** — ON/OFF, from–to time, day buttons; price grid for the selected days. Settings are kept while OFF.
+- One Save per card stores all tabs. 🗑 clears day and happy-hour prices only.
+- Tables: `game_type_rates` + `day` (unique type/day/players; existing prices copied to all 7 days); `game_type_accessories`; `game_type_happy_hours` (one per type, `days` JSON); `game_type_happy_hour_rates`.
