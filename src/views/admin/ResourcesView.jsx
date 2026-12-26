@@ -34,8 +34,8 @@ function AddForm({ r, onOpenRateCard }) {
         </div>
         {r.nameTaken && <p className="rs-hint is-bad" role="alert">{r.duplicateMessage}</p>}
         <p className="rs-info">
-          <AdminIcon d={INFO} size={16} /> Missing a game type?{' '}
-          <button type="button" className="rs-link" onClick={onOpenRateCard}>Enable more in Rate Card</button>
+          <AdminIcon d={INFO} size={16} /> Add a station here and its game type appears in{' '}
+          <button type="button" className="rs-link" onClick={onOpenRateCard}>Rate Card</button> for pricing.
         </p>
         {r.error && <p className="adm-error" role="alert">{r.error}</p>}
         <div className="rs-actions">
