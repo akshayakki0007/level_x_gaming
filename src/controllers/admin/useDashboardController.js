@@ -4,10 +4,10 @@ import { ADMIN_MENU, findPage, pageFromPath, pathFor } from '../../models/admin/
 
 export function useDashboardController() {
   const [active, setActive] = useState(() => pageFromPath(window.location.pathname))
-  // Shop Setup starts open, and so does the group of the page opened from the address.
+  // Every group starts closed, except the group of the page opened from the address.
   const [openGroups, setOpenGroups] = useState(() => {
     const { group } = findPage(active)
-    return { 'shop-setup': true, ...(group ? { [group]: true } : {}) }
+    return group ? { [group]: true } : {}
   })
   const [menuOpen, setMenuOpen] = useState(false)
 
