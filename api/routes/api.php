@@ -3,14 +3,28 @@
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\BillingController;
 use App\Http\Controllers\Admin\CustomerController;
+use App\Http\Controllers\Admin\GameController;
+use App\Http\Controllers\Admin\ExpenseController;
+use App\Http\Controllers\Admin\InvoiceController;
+use App\Http\Controllers\Admin\LiveViewController;
 use App\Http\Controllers\Admin\RateCardController;
 use App\Http\Controllers\Admin\ResourceController;
+use App\Http\Controllers\Admin\SnackController;
 use App\Http\Controllers\Admin\StationController;
+use App\Http\Controllers\Admin\UsageReportController;
+use App\Http\Controllers\GameListController;
+use App\Http\Controllers\LiveController;
 use Illuminate\Support\Facades\Route;
 
 // All routes here are served under /api.
 
 Route::get('/health', fn () => ['ok' => true, 'app' => config('app.name')]);
+
+// Live Session View: public, for customers who scan a station's QR code. The page polls every few seconds.
+Route::get('/live/{token}', [LiveController::class, 'show'])->where('token', '[A-Za-z0-9]{8,32}')->middleware('throttle:120,1');
+
+// Website: the game list in "Find your next game". Public.
+Route::get('/games', [GameListController::class, 'index'])->middleware('throttle:60,1');
 
 Route::prefix('admin')->group(function () {
     // 5 login attempts per minute per IP.
@@ -27,6 +41,19 @@ Route::prefix('admin')->group(function () {
         Route::post('/resources/bulk-delete', [ResourceController::class, 'bulkDestroy']);
         Route::put('/resources/{resource}', [ResourceController::class, 'update']);
         Route::delete('/resources/{resource}', [ResourceController::class, 'destroy']);
+
+        // Shop Setup → Manage Snacks
+        Route::get('/snacks', [SnackController::class, 'index']);
+        Route::post('/snacks', [SnackController::class, 'store']);
+        Route::put('/snacks/{snack}', [SnackController::class, 'update']);
+        Route::delete('/snacks/{snack}', [SnackController::class, 'destroy']);
+
+        // Game List (shown on the website)
+        Route::get('/games', [GameController::class, 'index']);
+        Route::post('/games', [GameController::class, 'store']);
+        Route::put('/games/{game}', [GameController::class, 'update']);
+        Route::patch('/games/{game}/visibility', [GameController::class, 'visibility']);
+        Route::delete('/games/{game}', [GameController::class, 'destroy']);
 
         // Rate Card: fixed prices per game type (only types that have stations).
         Route::get('/rate-card', [RateCardController::class, 'index']);
@@ -57,5 +84,24 @@ Route::prefix('admin')->group(function () {
         Route::put('/customers/{customer}', [CustomerController::class, 'update']);
         Route::delete('/customers/{customer}', [CustomerController::class, 'destroy']);
         Route::get('/customers/{customer}/sessions', [CustomerController::class, 'sessions']);
+
+        // Live Session View: station QR codes.
+        Route::get('/live-view', [LiveViewController::class, 'index']);
+        Route::put('/live-view/{resource}', [LiveViewController::class, 'update']);
+        Route::post('/live-view/{resource}/regenerate', [LiveViewController::class, 'regenerate']);
+
+        // Reports
+        Route::get('/reports/usage', [UsageReportController::class, 'index']);
+        Route::get('/reports/revenue', [InvoiceController::class, 'index']);
+        Route::post('/invoices/bulk-delete', [InvoiceController::class, 'bulkDestroy']);
+        Route::put('/invoices/{invoice}', [InvoiceController::class, 'update']);
+        Route::delete('/invoices/{invoice}', [InvoiceController::class, 'destroy']);
+
+        // Reports → Expenses: other income and expenses for a month, beside gaming revenue
+        Route::get('/reports/expenses', [ExpenseController::class, 'index']);
+        Route::post('/ledger-entries', [ExpenseController::class, 'store']);
+        Route::put('/ledger-entries/{entry}', [ExpenseController::class, 'update']);
+        Route::delete('/ledger-entries/{entry}', [ExpenseController::class, 'destroy']);
+        Route::post('/ledger-categories', [ExpenseController::class, 'storeCategory']);
     });
 });

@@ -8,7 +8,7 @@ import { listCustomers } from '../../models/admin/customersModel.js'
 const LOOKUP_DELAY = 250
 
 export function useCustomerBox(session, save) {
-  const [open, setOpen] = useState(true)
+  const [open, setOpen] = useState(false) // starts closed; the header shows the name and phone once entered
   const [name, setName] = useState(session.customer_name ?? '')
   const [phone, setPhone] = useState(session.customer_phone ?? '')
   const [note, setNote] = useState(session.note ?? '')

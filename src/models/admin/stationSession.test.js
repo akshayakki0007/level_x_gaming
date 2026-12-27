@@ -50,3 +50,15 @@ test('changing an accessory quantity', () => {
   assert.deepEqual(withAccessoryQty(s, 2, 1), [{ id: 1, qty: 1 }, { id: 2, qty: 1 }])
   assert.deepEqual(withAccessoryQty(s, 1, 0), [])
 })
+
+test('groupByType keeps first-seen type order and station order, and counts live sessions', async () => {
+  const { groupByType } = await import('./stationSession.js')
+  const ps5 = { id: 2, name: 'PS5' }, ps4 = { id: 1, name: 'PS4' }
+  const groups = groupByType([
+    { id: 10, type: ps5, session: null },
+    { id: 11, type: ps4, session: { id: 1 } },
+    { id: 12, type: ps5, session: { id: 2 } },
+  ])
+  assert.deepEqual(groups.map((g) => [g.type.name, g.stations.map((s) => s.id), g.active]), [['PS5', [10, 12], 1], ['PS4', [11], 1]])
+  assert.deepEqual(groupByType([]), [])
+})

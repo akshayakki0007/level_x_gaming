@@ -44,3 +44,17 @@ export function withAccessoryQty(s, id, qty) {
   if (!list.some((a) => a.id === id)) list.push({ id, qty })
   return list.filter((a) => a.qty > 0)
 }
+
+// Stations grouped by game type (PS5, PS4, …). Groups come in the order their first station appears,
+// and stations keep their order, so the Manage Resources order still decides the layout.
+export function groupByType(stations) {
+  const groups = new Map()
+  for (const st of stations) {
+    const key = st.type.id
+    if (!groups.has(key)) groups.set(key, { type: st.type, stations: [], active: 0 })
+    const g = groups.get(key)
+    g.stations.push(st)
+    if (st.session) g.active += 1
+  }
+  return [...groups.values()]
+}

@@ -6,6 +6,7 @@ import {
 import {
   emptyForm, exportRows, filterCustomers, sortCustomers, toCsv, toCustomerPayload, toForm, validateCustomer,
 } from '../../models/admin/customers.js'
+import { confirmDialog, notify } from '../../models/admin/dialogs.js'
 
 export function useCustomersController() {
   const [customers, setCustomers] = useState([])
@@ -49,7 +50,7 @@ export function useCustomersController() {
       setDefault(data.default_credit)
       setCreditInput(String(data.default_credit))
     } catch (e) {
-      window.alert(e.message)
+      notify({ title: 'Could not save the credit limit', message: e.message })
     } finally {
       setCreditSaving(false)
     }
@@ -77,13 +78,13 @@ export function useCustomersController() {
   }
 
   async function remove(c) {
-    if (!window.confirm(`Delete ${c.name} (${c.phone})? Their past sessions stay in the records.`)) return
+    if (!await confirmDialog({ title: `Delete ${c.name}?`, message: 'Their past sessions stay in the records.', details: [{ label: 'Mobile', value: c.phone }], confirmLabel: 'Delete customer', tone: 'danger' })) return
     try {
       await deleteCustomer(c.id)
       setCustomers((list) => list.filter((x) => x.id !== c.id))
       reload().catch(() => {})
     } catch (e) {
-      window.alert(e.message)
+      notify({ title: 'Could not delete the customer', message: e.message })
     }
   }
 
@@ -111,7 +112,7 @@ export function useCustomersController() {
     const [head, ...body] = exportRows(rows, defaultCredit)
     const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch])
     const w = window.open('', '_blank')
-    if (!w) return window.alert('Allow pop-ups for this site to export a PDF.')
+    if (!w) return notify({ title: 'Pop-up blocked', message: 'Allow pop-ups for this site to export a PDF.' })
     w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Customers</title><style>
       body{font:13px system-ui,sans-serif;margin:24px;color:#111}h1{font-size:18px;margin:0 0 4px}p{margin:0 0 16px;color:#555}
       table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #ddd}th{background:#f3f4f6}

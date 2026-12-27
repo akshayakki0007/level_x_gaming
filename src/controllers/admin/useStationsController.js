@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   finishSession, listStations, pauseSession, resetSession, resumeSession, startSession, updateSession,
 } from '../../models/admin/stationsModel.js'
-import { formatMoney, sessionCost, withAccessoryQty } from '../../models/admin/stationSession.js'
+import { formatClock, formatMoney, playedSeconds, sessionCost, withAccessoryQty } from '../../models/admin/stationSession.js'
+import { confirmDialog } from '../../models/admin/dialogs.js'
 
 const REFRESH_MS = 30000
 
@@ -112,12 +113,29 @@ export function useStationsController({ onFinished } = {}) {
     resume: (st) => act(st, () => resumeSession(st.session.id)),
     async finish(st) {
       const total = sessionCost(st.session, now).total
-      if (!window.confirm(`End the session on ${st.name}? Total so far: ${formatMoney(total)}.`)) return
+      const ok = await confirmDialog({
+        title: `End the session on ${st.name}?`,
+        message: 'The timer stops and the session moves to Billing.',
+        details: [
+          { label: 'Time played', value: formatClock(playedSeconds(st.session, now)) },
+          { label: 'Players', value: `${st.session.players}P` },
+          { label: 'Total so far', value: formatMoney(total), strong: true },
+        ],
+        confirmLabel: 'End session',
+        tone: 'warning',
+      })
+      if (!ok) return
       const done = await act(st, () => finishSession(st.session.id))
       if (done) onFinished?.()
     },
     async reset(st) {
-      if (!window.confirm(`Reset ${st.name}? The running session is thrown away and not billed.`)) return
+      const sure = await confirmDialog({
+        title: `Reset ${st.name}?`,
+        message: 'The running session is thrown away and not billed. This can’t be undone.',
+        confirmLabel: 'Reset session',
+        tone: 'danger',
+      })
+      if (!sure) return
       const ok = await act(st, async () => { await resetSession(st.session.id); return { station: { ...st, session: null } } })
       if (ok) setOpen((o) => ({ ...o, [st.id]: false }))
     },

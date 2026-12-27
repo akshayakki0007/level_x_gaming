@@ -3,6 +3,12 @@ import { CHEVRON_UP } from '../../models/admin/sections.js'
 import { AdminBrand } from './AdminBrand.jsx'
 import { AdminIcon } from './AdminIcon.jsx'
 import { CustomersView } from './CustomersView.jsx'
+import { LiveSessionsView } from './LiveSessionsView.jsx'
+import { UsageReportView } from './UsageReportView.jsx'
+import { RevenueReportView } from './RevenueReportView.jsx'
+import { ExpensesView } from './ExpensesView.jsx'
+import { SnacksView } from './SnacksView.jsx'
+import { GameListView } from './GameListView.jsx'
 import { RateCardView } from './RateCardView.jsx'
 import { ResourcesView } from './ResourcesView.jsx'
 import { StationsView } from './StationsView.jsx'
@@ -25,11 +31,11 @@ function NavItem({ item, d, sub = false }) {
   return (
     <button
       type="button"
-      className={`adm-nav-item${sub ? ' adm-nav-sub' : ''}${active ? ' is-active' : ''}`}
+      className={`adm-nav-item${sub ? ' adm-nav-sub' : ''}${item.dot ? ' has-dot' : ''}${active ? ' is-active' : ''}`}
       aria-current={active ? 'page' : undefined}
       onClick={() => d.select(item.key)}
     >
-      <AdminIcon d={item.icon} size={sub ? 16 : 18} /> <span>{item.label}</span> {item.soon && !sub && <em>Soon</em>}
+      {item.dot ? <i className={`adm-nav-dot is-${item.dot}`} aria-hidden="true" /> : <AdminIcon d={item.icon} size={sub ? 16 : 18} />} <span>{item.label}</span> {item.soon && !sub && <em>Soon</em>}
     </button>
   )
 }
@@ -89,6 +95,13 @@ export function DashboardView({ user, onLogout }) {
             : d.active === 'customers' ? <CustomersView />
             : d.active === 'rate-card' ? <RateCardView onOpenResources={() => d.select('resources')} />
             : d.active === 'resources' ? <ResourcesView onOpenRateCard={() => d.select('rate-card')} />
+            : d.active === 'snacks' ? <SnacksView />
+            : d.active === 'games' ? <GameListView />
+            : d.active === 'live-sessions' ? <LiveSessionsView onOpenResources={() => d.select('resources')} />
+            : d.active === 'system-usage' ? <UsageReportView />
+            : d.active === 'daily-revenue' ? <RevenueReportView key="daily" />
+            : d.active === 'monthly-revenue' ? <RevenueReportView key="monthly" monthly />
+            : d.active === 'expenses' ? <ExpensesView />
             : <ComingSoon section={d.page} />}
         </main>
       </div>

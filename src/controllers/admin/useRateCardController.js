@@ -6,6 +6,7 @@ import {
   DAYS, addAccessory, addPlayer, copyMondayToAll, removeAccessory, removePlayer, toDraft, toPayload,
   toggleHappyDay, updateAccessory, validateDraft,
 } from '../../models/admin/rateCardForm.js'
+import { confirmDialog } from '../../models/admin/dialogs.js'
 
 // Compare what would be saved, so only real changes light up Save.
 const same = (a, b) => JSON.stringify(toPayload(a)) === JSON.stringify(toPayload(b))
@@ -81,7 +82,7 @@ export function useRateCardController() {
 
   const clearPrices = async (id) => {
     const t = types.find((x) => x.id === id)
-    if (!window.confirm(`Clear all day and happy-hour prices for ${t.name}? Accessories and stations stay.`)) return
+    if (!await confirmDialog({ title: `Clear prices for ${t.name}?`, message: 'All day and happy-hour prices are cleared. Accessories and stations stay.', confirmLabel: 'Clear prices', tone: 'danger' })) return
     setStatus((x) => ({ ...x, [id]: { saving: true } }))
     try {
       await clearRateCardPrices(id)

@@ -120,7 +120,7 @@ class BillingController extends Controller
             }
         }
 
-        return response()->json(['invoice' => $this->presentInvoice($invoice)], 201);
+        return response()->json(['invoice' => $invoice->receipt()], 201);
     }
 
     /** @return array{0: array, 1: Collection} */
@@ -257,33 +257,6 @@ class BillingController extends Controller
             'customer_id' => $s->customer_id,
             'customer_name' => $s->customer_name,
             'customer_phone' => $s->customer_phone,
-        ];
-    }
-
-    private function presentInvoice(Invoice $i): array
-    {
-        $at = $i->paid_at->copy()->setTimezone(config('app.shop_timezone'));
-
-        return [
-            'id' => $i->id,
-            'number' => $i->number,
-            'shop_name' => config('app.shop_name'),
-            'date' => $at->format('d/m/Y'),
-            'time' => $at->format('H:i'),
-            'customer_name' => $i->customer_name,
-            'customer_phone' => $i->customer_phone,
-            'items' => $i->items,
-            'gaming_total' => (float) $i->gaming_total,
-            'accessories_total' => (float) $i->accessories_total,
-            'subtotal' => (float) $i->subtotal,
-            'adjustment_type' => $i->adjustment_type,
-            'adjustment_value' => (float) $i->adjustment_value,
-            'adjust_accessories' => $i->adjust_accessories,
-            'adjustment' => (float) $i->adjustment,
-            'total' => (float) $i->total,
-            'payment_mode' => $i->payment_mode,
-            'paid' => true,
-            'paid_at' => $i->paid_at->toIso8601ZuluString(),
         ];
     }
 

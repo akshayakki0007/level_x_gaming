@@ -1,5 +1,5 @@
 // Model: the admin sidebar menu. An entry with `children` is a group that opens and closes.
-// Set soon: false once a section is built.
+// Set soon: false once a section is built. A sub-item with `dot` (grey, purple or red) shows a coloured dot in place of an icon.
 
 const ICONS = {
   home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z',
@@ -12,6 +12,7 @@ const ICONS = {
   pad: 'M6 11h4M8 9v4M15 12h.01M18 10h.01M17.3 5H6.7a4 4 0 0 0-4 3.6L2 15a3 3 0 0 0 5.4 2l1.5-2h6.2l1.5 2a3 3 0 0 0 5.4-2l-.7-6.4A4 4 0 0 0 17.3 5z',
   clock: 'M12 6v6l4 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z',
   calendar: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
+  chart: 'M3 21h18M6 17V10M11 17V4M16 17v-5M21 17V8',
 }
 
 export const ADMIN_MENU = [
@@ -22,11 +23,21 @@ export const ADMIN_MENU = [
     children: [
       { key: 'rate-card', label: 'Rate Card', icon: ICONS.sliders },
       { key: 'resources', label: 'Manage Resources', icon: ICONS.chip },
-      { key: 'snacks', label: 'Manage Snacks', icon: ICONS.gift, soon: true },
-      { key: 'live-sessions', label: 'Live Session View', icon: ICONS.scan, soon: true },
+      { key: 'snacks', label: 'Manage Snacks', icon: ICONS.gift },
+      { key: 'live-sessions', label: 'Live Session View', icon: ICONS.scan },
     ],
   },
-  { key: 'games', label: 'Game List', icon: ICONS.pad, soon: true },
+  {
+    key: 'reports', label: 'Reports', icon: ICONS.chart,
+    children: [
+      { key: 'system-usage', label: 'System Usage', dot: 'grey' },
+      { key: 'daily-revenue', label: 'Daily Revenue', dot: 'grey' },
+      { key: 'monthly-revenue', label: 'Monthly Revenue', dot: 'grey' },
+      { key: 'snacks-report', label: 'Snacks Report', dot: 'grey', soon: true },
+      { key: 'expenses', label: 'Expenses', dot: 'red' },
+    ],
+  },
+  { key: 'games', label: 'Game List', icon: ICONS.pad },
   { key: 'offers', label: 'Offers & Hours', icon: ICONS.clock, soon: true },
   { key: 'bookings', label: 'Bookings', icon: ICONS.calendar, soon: true },
 ]

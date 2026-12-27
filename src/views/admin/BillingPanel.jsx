@@ -1,10 +1,12 @@
 // View: Dashboard Billing panel (right side) and the invoice popup.
 import { formatClock, formatMoney } from '../../models/admin/stationSession.js'
 import {
-  adjustmentLabel, adjustmentSummary, billedTo, itemSummary, PAYMENT_MODES, paymentLabel, timeRange,
+  adjustmentSummary, itemSummary, PAYMENT_MODES, paymentLabel, timeRange,
 } from '../../models/admin/billing.js'
+import { creditLabel, formatShortDate } from '../../models/admin/customers.js'
 import { AdminIcon } from './AdminIcon.jsx'
 import { Modal } from './Modal.jsx'
+import { InvoicePaper } from './InvoicePaper.jsx'
 
 const I = {
   eye: 'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
@@ -15,6 +17,55 @@ const I = {
   card: 'M3 5h18a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM1 10h22',
   chat: 'M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z',
   receipt: 'M4 2v20l3-2 3 2 3-2 3 2 3-2 3 2V2l-3 2-3-2-3 2-3-2-3 2zM8 8h8M8 12h8M8 16h5',
+}
+
+const SEARCH = 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35'
+const USER_CHECK = 'M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M8.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM17 11l2 2 4-4'
+const USER_PLUS = 'M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M8.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM20 8v6M23 11h-6'
+
+/** Under the phone box: matching customers while typing, then "found" or "new customer" at 10 digits. */
+function CustomerLookup({ b }) {
+  const l = b.lookup
+  if (l.status === 'idle') return <span id="bl-phone-status" hidden />
+  if (l.status === 'searching') return <small id="bl-phone-status" className="bl-look is-muted"><AdminIcon d={SEARCH} size={13} /> Searching customers…</small>
+  if (l.status === 'error') return <small id="bl-phone-status" className="bl-look is-muted">Couldn’t search customers right now.</small>
+  if (l.status === 'found') {
+    const c = l.found
+    return (
+      <div id="bl-phone-status" className="bl-found" role="status">
+        <span className="bl-found-icon" aria-hidden="true"><AdminIcon d={USER_CHECK} size={18} /></span>
+        <div className="bl-found-main">
+          <strong>{c.name}</strong>
+          <small>Existing customer · since {formatShortDate(c.created_at)}</small>
+        </div>
+        <dl className="bl-found-stats">
+          <div><dt>Visits</dt><dd>{c.visits}</dd></div>
+          <div><dt>Spent</dt><dd>{formatMoney(c.spent)}</dd></div>
+          <div><dt>Credit</dt><dd>{creditLabel(c, l.defaultCredit)}</dd></div>
+        </dl>
+      </div>
+    )
+  }
+  if (l.status === 'new') {
+    return (
+      <small id="bl-phone-status" className="bl-look is-new" role="status">
+        <AdminIcon d={USER_PLUS} size={13} /> New customer. {b.name.trim() ? 'They’ll be added to Customer Details with this invoice.' : 'Add a name to save them to Customer Details.'}
+      </small>
+    )
+  }
+  // 'matches': still typing
+  if (!l.matches.length) return <small id="bl-phone-status" className="bl-look is-muted">No customer with a number starting {b.phone}.</small>
+  return (
+    <ul id="bl-phone-status" className="bl-matches" aria-label="Matching customers">
+      {l.matches.map((c) => (
+        <li key={c.id}>
+          <button type="button" onClick={() => b.pickCustomer(c)}>
+            <span>{c.name}</span><small>{c.phone}</small>
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
 }
 
 function BillItem({ s, b }) {
@@ -131,35 +182,7 @@ function InvoiceModal({ b }) {
       {v.error && <p className="adm-error iv-error" role="alert">{v.error}</p>}
 
       <div className="iv-body">
-        <article className="iv-paper">
-          <header className="iv-head">
-            <span className="iv-logo" aria-hidden="true">{inv.shop_name?.[0] ?? 'L'}</span>
-            <h3>{inv.shop_name}</h3>
-            <span className="iv-tag">Bill of supply</span>
-          </header>
-          <div className="iv-meta">
-            <div><b>{inv.number}</b>{!inv.paid && <em> (draft)</em>}{billedTo(inv) && <p>Billed to: <b>{inv.customer_name}</b>{inv.customer_phone && ` (${inv.customer_phone})`}</p>}</div>
-            <div className="is-right"><span>{inv.date}</span><p>Time: {inv.time}</p></div>
-          </div>
-          <div className="iv-cut" />
-          <div className="iv-cols"><span>Description</span><span>Amount</span></div>
-          {inv.items.map((it) => (
-            <div key={it.session_id} className="iv-item">
-              <b>{it.station}</b>
-              <small>{it.type_name} · {timeRange(it.started_at, it.ended_at).replace(' - ', ' – ')} · {formatClock(it.played_seconds)} played</small>
-              {it.lines.map((l) => <div key={l.label} className="iv-row"><span>{l.label}</span><span>{formatMoney(l.amount)}</span></div>)}
-            </div>
-          ))}
-          {inv.adjustment !== 0 && (
-            <>
-              <div className="iv-cut" />
-              <div className="iv-row"><span>Subtotal</span><span>{formatMoney(inv.subtotal)}</span></div>
-              <div className="iv-row"><span>{adjustmentLabel(inv)}</span><span>{inv.adjustment > 0 ? '+' : '−'}{formatMoney(Math.abs(inv.adjustment))}</span></div>
-            </>
-          )}
-          <div className="iv-cut" />
-          <div className="iv-total"><span>Total:</span><strong>{formatMoney(inv.total)}</strong></div>
-        </article>
+        <InvoicePaper inv={inv} />
       </div>
     </Modal>
   )
@@ -197,11 +220,13 @@ export function BillingPanel({ b }) {
 
         <div className="bl-cust">
           <h3>Customer Details</h3>
-          <label className="adm-field">
-            <span>Customer Phone Number</span>
-            <input value={b.phone} inputMode="numeric" placeholder="Enter 10-digit phone number" autoComplete="off" aria-invalid={b.phoneInvalid} onChange={(e) => b.setPhone(e.target.value)} />
-            {b.phoneInvalid && <small className="cu-err">Enter a 10-digit mobile number.</small>}
-          </label>
+          <div className="adm-field bl-phone">
+            <label htmlFor="bl-phone">Customer Phone Number</label>
+            <input id="bl-phone" value={b.phone} inputMode="numeric" placeholder="Enter 10-digit phone number" autoComplete="off"
+              aria-invalid={b.phoneInvalid && b.lookup.status !== 'matches' && b.lookup.status !== 'searching'}
+              aria-describedby="bl-phone-status" onChange={(e) => b.setPhone(e.target.value)} />
+            <CustomerLookup b={b} />
+          </div>
           <label className="adm-field">
             <span>Customer Name</span>
             <input value={b.name} maxLength={100} placeholder="Enter customer name" autoComplete="off" onChange={(e) => b.setName(e.target.value)} />

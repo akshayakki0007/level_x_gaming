@@ -5,7 +5,7 @@ import { useCustomerBox } from '../../controllers/admin/useCustomerBox.js'
 import { useBillingController } from '../../controllers/admin/useBillingController.js'
 import { useStationsController } from '../../controllers/admin/useStationsController.js'
 import {
-  accessoryQty, formatClock, formatMoney, formatTime, intervalLabel, playedSeconds, rateFor, sessionCost,
+  accessoryQty, formatClock, formatMoney, formatTime, groupByType, intervalLabel, playedSeconds, rateFor, sessionCost,
 } from '../../models/admin/stationSession.js'
 import { AdminIcon } from './AdminIcon.jsx'
 import { BillingPanel } from './BillingPanel.jsx'
@@ -183,9 +183,17 @@ export function StationsView({ onOpenResources }) {
     <div className="st-layout">
       <div className="st-main">
         {c.loadError && <p className="adm-error" role="alert">{c.loadError} Timers may be out of date.</p>}
-        <div className="st-grid">
-          {c.stations.map((st) => <StationCard key={st.id} st={st} c={c} />)}
-        </div>
+        {groupByType(c.stations).map((g) => (
+          <section key={g.type.id} className="st-group" aria-labelledby={`st-group-${g.type.id}`}>
+            <h2 className="st-group-head" id={`st-group-${g.type.id}`}>
+              {g.type.name}
+              <small>{g.stations.length} station{g.stations.length > 1 ? 's' : ''} · {g.active} in use</small>
+            </h2>
+            <div className="st-grid">
+              {g.stations.map((st) => <StationCard key={st.id} st={st} c={c} />)}
+            </div>
+          </section>
+        ))}
       </div>
       <BillingPanel b={b} />
     </div>

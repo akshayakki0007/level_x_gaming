@@ -6,6 +6,7 @@ import {
 import { DUPLICATE_NAME, isNameTaken } from '../../models/admin/resourceNames.js'
 import { moveItem } from '../../models/admin/resourceOrder.js'
 import { createLatestOnlyQueue } from '../../models/admin/saveQueue.js'
+import { confirmDialog, notify } from '../../models/admin/dialogs.js'
 
 export function useResourcesController() {
   const [types, setTypes] = useState([])
@@ -90,14 +91,14 @@ export function useResourcesController() {
   }
 
   const remove = async (res) => {
-    if (!window.confirm(`Delete ${res.name}?`)) return
+    if (!await confirmDialog({ title: `Delete ${res.name}?`, message: 'Its QR code stops working, and its past sessions are deleted too. This can’t be undone.', confirmLabel: 'Delete', tone: 'danger' })) return
     markBusy([res.id], true)
     try {
       await deleteResource(res.id)
       dropFromState([res.id])
     } catch (err) {
       if (err.status === 404) dropFromState([res.id]) // already deleted elsewhere
-      else window.alert(err.message)
+      else notify({ title: `Could not delete ${res.name}`, message: err.message })
     } finally {
       markBusy([res.id], false)
     }
@@ -105,13 +106,13 @@ export function useResourcesController() {
 
   const removeSelected = async () => {
     const ids = [...selected]
-    if (!ids.length || !window.confirm(`Delete ${ids.length} selected station${ids.length > 1 ? 's' : ''}?`)) return
+    if (!ids.length || !await confirmDialog({ title: `Delete ${ids.length} station${ids.length > 1 ? 's' : ''}?`, message: 'Their QR codes stop working, and their past sessions are deleted too. This can’t be undone.', confirmLabel: 'Delete', tone: 'danger' })) return
     markBusy(ids, true)
     try {
       await deleteResources(ids)
       dropFromState(ids)
     } catch (err) {
-      window.alert(err.message)
+      notify({ title: 'Could not delete the stations', message: err.message })
     } finally {
       markBusy(ids, false)
     }
@@ -150,7 +151,7 @@ export function useResourcesController() {
   const resourcesRef = useRef(resources)
   useEffect(() => { resourcesRef.current = resources }, [resources])
   const [orderQueue] = useState(() => createLatestOnlyQueue(saveOrder, (err) => {
-    window.alert(`Could not save the new order: ${err.message}`)
+    notify({ title: 'Could not save the new order', message: err.message })
     listResources().then((data) => setResources(data.resources)).catch(() => {})
   }))
 

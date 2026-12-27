@@ -1,4 +1,6 @@
 // Model: installed games per platform. Each game is [name, genre].
+// The list is managed in Admin → Game List and read from GET /api/games; PLATFORMS below is the built-in copy the
+// website shows while that loads, or if the API cannot be reached. Platform ids are the admin's game type slugs.
 
 export const PLATFORMS = [
   {
@@ -20,7 +22,7 @@ export const PLATFORMS = [
     ],
   },
   {
-    id: 'g29', name: 'Racing Simulators', tag: 'G29', icon: 'wheel',
+    id: 'steering-wheel', name: 'Racing Simulators', tag: 'G29', icon: 'wheel',
     games: [
       ['Gran Turismo 7', 'Sim racing'], ['F1 24', 'Formula 1'], ['Assetto Corsa Competizione', 'GT racing'], ['EA Sports WRC', 'Rally'],
       ['DiRT Rally 2.0', 'Rally'], ['Need for Speed Unbound', 'Street racing'], ['The Crew Motorfest', 'Open world racing'],
@@ -28,10 +30,29 @@ export const PLATFORMS = [
   },
 ]
 
-// Number of different titles across all platforms (a game on PS4 and PS5 counts once).
-export const TOTAL_TITLES = new Set(PLATFORMS.flatMap((p) => p.games.map((g) => g[0]))).size
+// How the website names each admin game type; any other type keeps its admin name and short label.
+const WEBSITE = {
+  ps4: { name: 'PlayStation 4', tag: 'PS4', icon: 'pad' },
+  ps5: { name: 'PlayStation 5', tag: 'PS5', icon: 'pad' },
+  'steering-wheel': { name: 'Racing Simulators', tag: 'G29', icon: 'wheel' },
+  pc: { name: 'PC Games', tag: 'PC', icon: 'pc' },
+}
 
-export const findPlatform = (id) => PLATFORMS.find((p) => p.id === id)
+/** GET /api/games → the platform list the section shows. */
+export const platformsFromApi = (list) => list.map((p) => ({
+  id: p.slug, name: p.name, tag: p.tag, icon: 'pad', ...WEBSITE[p.slug], games: p.games,
+}))
+
+/** Number of different titles across all platforms (a game on PS4 and PS5 counts once). */
+export const totalTitles = (platforms) => new Set(platforms.flatMap((p) => p.games.map((g) => g[0]))).size
+
+/** 'PlayStation 4, PlayStation 5 and Racing Simulators' */
+export function platformsText(platforms) {
+  const names = platforms.map((p) => p.name)
+  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
+}
+
+export const findPlatform = (platforms, id) => platforms.find((p) => p.id === id)
 
 export const searchGames = (platform, query) => {
   const q = query.trim().toLowerCase()

@@ -1,0 +1,62 @@
+/* Public Live Session View (/live/{code}): phone-first, Level X blue and gold. Uses the colour variables from index.css. */
+.lvp {
+  min-height: 100vh; min-height: 100dvh; color: var(--text); font-family: var(--body);
+  background:
+    radial-gradient(70% 50% at 50% 0%, rgba(var(--primary-rgb), .22), transparent 70%),
+    radial-gradient(50% 40% at 100% 100%, rgba(var(--gold-rgb), .08), transparent 70%),
+    var(--bg);
+}
+.lvp-wrap { max-width: 440px; margin: 0 auto; padding: 16px 16px 32px; }
+
+.lvp-top {
+  display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 16px;
+  background: rgba(255, 255, 255, .04); border: 1px solid var(--line); border-radius: 14px;
+}
+.lvp-top img { flex: none; }
+.lvp-shop { flex: 1; min-width: 0; display: grid; }
+.lvp-shop strong { font: 700 16px/1.2 var(--head); letter-spacing: .03em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lvp-shop small { color: var(--muted); font-size: 13px; }
+.lvp-status { flex: none; font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line-2); color: var(--muted); }
+.lvp-status.is-running { color: #4ade80; border-color: rgba(74, 222, 128, .45); background: rgba(74, 222, 128, .1); }
+.lvp-status.is-paused { color: var(--gold); border-color: rgba(var(--gold-rgb), .45); background: rgba(var(--gold-rgb), .1); }
+.lvp-refresh { flex: none; display: grid; place-items: center; width: 36px; height: 36px; color: var(--text); background: rgba(255, 255, 255, .06); border: 1px solid var(--line-2); border-radius: 10px; cursor: pointer; }
+.lvp-refresh:disabled { opacity: .6; }
+.lvp-refresh .is-spinning { display: grid; animation: lvp-spin .8s linear infinite; }
+@keyframes lvp-spin { to { transform: rotate(360deg); } }
+
+.lvp-card {
+  display: grid; gap: 14px; padding: 18px; border-radius: 18px;
+  background: var(--card); border: 1px solid var(--line-2);
+}
+.lvp-card.is-running { border-color: rgba(74, 222, 128, .5); box-shadow: 0 0 0 1px rgba(74, 222, 128, .12), 0 16px 40px -16px rgba(74, 222, 128, .4); }
+.lvp-card.is-paused { border-color: rgba(var(--gold-rgb), .5); }
+.lvp-card h2 { display: flex; align-items: center; gap: 8px; margin: 0; font: 700 17px/1.3 var(--head); }
+.lvp-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--dim); }
+.is-running .lvp-dot { background: #4ade80; box-shadow: 0 0 8px #4ade80; }
+.is-paused .lvp-dot { background: var(--gold); }
+.lvp-start { margin: -8px 0 0; color: var(--muted); font-size: 14px; }
+
+.lvp-timer {
+  padding: 20px 10px; text-align: center; font: 700 clamp(40px, 13vw, 56px)/1 var(--head); letter-spacing: .04em;
+  font-variant-numeric: tabular-nums; color: var(--dim);
+  background: rgba(0, 0, 0, .25); border: 1px solid var(--line-2); border-radius: 14px;
+}
+.is-running .lvp-timer { color: #d1fae5; background: rgba(74, 222, 128, .08); border-color: rgba(74, 222, 128, .3); }
+.is-paused .lvp-timer { color: var(--gold); }
+
+.lvp-rows { margin: 0; display: grid; }
+.lvp-rows > div { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.lvp-rows dt { color: var(--muted); font-size: 14px; }
+.lvp-rows dd { margin: 0; text-align: right; font-size: 14px; }
+.lvp-rows dd b { color: var(--primary-light); }
+.lvp-rows ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.lvp-rows small { color: var(--muted); }
+.lvp-none { color: var(--dim); }
+
+.lvp-cost { display: flex; justify-content: space-between; align-items: baseline; }
+.lvp-cost span { color: var(--muted); font-size: 14px; }
+.lvp-cost strong { font: 700 26px/1 var(--head); color: var(--gold); }
+
+.lvp-msg { padding: 24px 16px; text-align: center; color: var(--muted); background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+.lvp-msg.is-error { color: #fca5a5; border-color: rgba(248, 113, 113, .35); }
+.lvp-foot { margin-top: 14px; text-align: center; font-size: 12px; color: var(--dim); }

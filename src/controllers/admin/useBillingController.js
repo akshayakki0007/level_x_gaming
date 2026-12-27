@@ -7,6 +7,8 @@ import {
   continueSession, discardSession, editPlayAmount, listBilling, payInvoice, previewInvoice,
 } from '../../models/admin/billingModel.js'
 import { cleanPhone, PHONE_RE } from '../../models/admin/customers.js'
+import { useCustomerLookup } from './useCustomerLookup.js'
+import { confirmDialog, notify } from '../../models/admin/dialogs.js'
 
 const REFRESH_MS = 30000
 
@@ -43,6 +45,13 @@ export function useBillingController({ onStationsChanged, refreshKey }) {
   const totals = billTotals(chosen, adj)
   const adjError = adjustmentError(adj)
   const phoneInvalid = phone !== '' && !PHONE_RE.test(phone)
+  const [autoName, setAutoName] = useState('') // the name the lookup filled in, so a typed name is never overwritten
+  // A known 10-digit number fills the name, unless the admin typed one themselves.
+  const lookup = useCustomerLookup(phone, {
+    onFound: (c) => {
+      if (name.trim() === '' || name === autoName) { setName(c.name); setAutoName(c.name) }
+    },
+  })
   const canGenerate = chosen.length > 0 && !adjError && !phoneInvalid && !busy
 
   // Selecting a session with a customer fills empty customer boxes.
@@ -89,8 +98,8 @@ export function useBillingController({ onStationsChanged, refreshKey }) {
     if (!invoice.mode) return setInvoice((i) => ({ ...i, tried: true, error: 'Choose a payment mode.' }))
     setInvoice((i) => ({ ...i, saving: true, error: '' }))
     try {
-      const { invoice: paid } = await payInvoice({ ...invoice.request, payment_mode: invoice.mode })
-      setInvoice((i) => ({ ...i, data: paid, saving: false }))
+      await payInvoice({ ...invoice.request, payment_mode: invoice.mode })
+      setInvoice(null) // paid: close the popup (the invoice is in Reports → Daily Revenue)
       setSelected(new Set())
       setAdj(emptyAdjustment())
       setPhone('')
@@ -104,7 +113,7 @@ export function useBillingController({ onStationsChanged, refreshKey }) {
 
   function print() {
     const w = window.open('', '_blank')
-    if (!w) return window.alert('Allow pop-ups for this site to print.')
+    if (!w) return notify({ title: 'Pop-up blocked', message: 'Allow pop-ups for this site to print the invoice.' })
     w.document.write(invoiceHtml(invoice.data))
     w.document.close()
     w.focus()
@@ -115,7 +124,8 @@ export function useBillingController({ onStationsChanged, refreshKey }) {
     sessions, selected, chosen, totals, allSelected, toggle, toggleAll,
     revenue, showRevenue, toggleRevenue: () => setShowRevenue((v) => !v),
     adj, adjError, setAdj: (patch) => setAdj((a) => ({ ...a, ...patch })),
-    phone, setPhone: (v) => setPhone(cleanPhone(v)), phoneInvalid, name, setName,
+    phone, setPhone: (v) => setPhone(cleanPhone(v)), phoneInvalid, name, setName, lookup,
+    pickCustomer: (c) => { setPhone(c.phone); setName(c.name); setAutoName(c.name) },
     busy, error, canGenerate, generate, reload,
 
     async continueSession(s) {
@@ -123,7 +133,7 @@ export function useBillingController({ onStationsChanged, refreshKey }) {
       if (ok) { await reload(); onStationsChanged() }
     },
     async discard(s) {
-      if (!window.confirm(`Reset ${s.station}? This finished session is removed and not billed.`)) return
+      if (!await confirmDialog({ title: `Reset ${s.station}?`, message: 'This finished session is removed and not billed. This can’t be undone.', confirmLabel: 'Reset', tone: 'danger' })) return
       const ok = await run(async () => { await discardSession(s.id); return true })
       if (ok) reload()
     },

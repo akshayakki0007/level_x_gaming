@@ -23,4 +23,32 @@ class Invoice extends Model
     {
         return $this->hasMany(GameSession::class);
     }
+
+    /** The invoice as shown and printed: shop, number, date and time in shop time, lines and totals. */
+    public function receipt(): array
+    {
+        $at = $this->paid_at->copy()->setTimezone(config('app.shop_timezone'));
+
+        return [
+            'id' => $this->id,
+            'number' => $this->number,
+            'shop_name' => config('app.shop_name'),
+            'date' => $at->format('d/m/Y'),
+            'time' => $at->format('H:i'),
+            'customer_name' => $this->customer_name,
+            'customer_phone' => $this->customer_phone,
+            'items' => $this->items,
+            'gaming_total' => (float) $this->gaming_total,
+            'accessories_total' => (float) $this->accessories_total,
+            'subtotal' => (float) $this->subtotal,
+            'adjustment_type' => $this->adjustment_type,
+            'adjustment_value' => (float) $this->adjustment_value,
+            'adjust_accessories' => $this->adjust_accessories,
+            'adjustment' => (float) $this->adjustment,
+            'total' => (float) $this->total,
+            'payment_mode' => $this->payment_mode,
+            'paid' => true,
+            'paid_at' => $this->paid_at->toIso8601ZuluString(),
+        ];
+    }
 }

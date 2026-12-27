@@ -1,18 +1,18 @@
 import { useGamesController } from '../../controllers/useGamesController.js'
-import { PLATFORMS, TOTAL_TITLES } from '../../models/games.js'
+import { platformsText, totalTitles } from '../../models/games.js'
 import { Eyebrow } from '../components/Eyebrow.jsx'
 import { Icon } from '../components/Icon.jsx'
 
 export function Games() {
-  const { openId, platform, shown, query, setQuery, toggle } = useGamesController()
+  const { platforms, openId, platform, shown, query, setQuery, toggle } = useGamesController()
   return (
     <section id="games" className="section">
       <div className="container">
         <Eyebrow>Game list</Eyebrow>
         <h2 className="title-lg">Find your next game</h2>
-        <p className="muted mw">Explore our collection of {TOTAL_TITLES} games across PlayStation 4, PlayStation 5 and racing simulators. Choose your platform, discover available titles and find your next favourite game.</p>
+        <p className="muted mw">Explore our collection of {totalTitles(platforms)} games across {platformsText(platforms)}. Choose your platform, discover available titles and find your next favourite game.</p>
         <div className="grid grid-3 platforms">
-          {PLATFORMS.map((p) => (
+          {platforms.map((p) => (
             <button key={p.id} className={`card platform ${openId === p.id ? 'open' : ''}`} aria-expanded={openId === p.id} onClick={() => toggle(p.id)}>
               <span className="platform-icon"><Icon name={p.icon} /></span>
               <span className="platform-name">
