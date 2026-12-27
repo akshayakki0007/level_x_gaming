@@ -50,15 +50,13 @@ export function useGameListController() {
     setSaving(true)
     setFormError('')
     try {
-      if (editing) await updateGame(editing.id, gamePayload(values))
-      else await createGame(gamePayload(values))
+      const { game } = editing ? await updateGame(editing.id, gamePayload(values)) : await createGame(gamePayload(values))
+      setData((d) => ({ ...d, games: [...d.games.filter((x) => x.id !== game.id), game].sort((a, b) => a.id - b.id) }))
       reset(true)
-      await load()
     } catch (e) {
-      const errs2 = {}
-      for (const [k, v] of Object.entries(e.errors ?? {})) if (FIELD[k]) errs2[FIELD[k]] = v[0]
-      setErrors(errs2)
-      if (!Object.keys(errs2).length) setFormError(e.message)
+      const errs = e.fieldErrors?.(FIELD) ?? {}
+      setErrors(errs)
+      if (!Object.keys(errs).length) setFormError(e.message)
     } finally {
       setSaving(false)
     }
@@ -85,8 +83,8 @@ export function useGameListController() {
     if (!ok) return
     try {
       await deleteGame(g.id)
+      setData((d) => ({ ...d, games: d.games.filter((x) => x.id !== g.id) }))
       if (editing?.id === g.id) reset(true)
-      await load()
     } catch (e) {
       notify({ title: 'Could not delete the game', message: e.message })
     }

@@ -55,7 +55,6 @@ class GameController extends Controller
             'name' => ['required', 'string', 'max:100',
                 Rule::unique('games', 'name')->where('game_type_id', $request->input('game_type_id'))->ignore($game?->id)],
             'genre' => ['nullable', 'string', 'max:60'],
-            'visible' => ['sometimes', 'boolean'],
         ], [
             'game_type_id.required' => 'Choose a platform.',
             'game_type_id.exists' => 'Choose a platform.',
@@ -67,7 +66,6 @@ class GameController extends Controller
             'game_type_id' => $data['game_type_id'],
             'name' => $data['name'],
             'genre' => $data['genre'] ?? null,
-            ...(array_key_exists('visible', $data) ? ['is_visible' => (bool) $data['visible']] : []),
         ];
     }
 }

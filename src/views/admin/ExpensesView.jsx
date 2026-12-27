@@ -7,9 +7,6 @@ import { formatMoney } from '../../models/admin/stationSession.js'
 import { AdminIcon } from './AdminIcon.jsx'
 import { Modal } from './Modal.jsx'
 
-// formatMoney writes ₹-5.00; a loss reads better as −₹5.00.
-const rupees = (n) => (n < 0 ? `−${formatMoney(-n)}` : formatMoney(n))
-
 const I = {
   left: 'M15 18l-6-6 6-6',
   right: 'M9 18l6-6-6-6',
@@ -26,7 +23,7 @@ const I = {
 }
 
 function Split({ m }) {
-  return <p className="ex-split"><span>Cash <b>{m ? rupees(m.cash) : '—'}</b></span><span>Online <b>{m ? rupees(m.online) : '—'}</b></span></p>
+  return <p className="ex-split"><span>Cash <b>{m ? formatMoney(m.cash) : '—'}</b></span><span>Online <b>{m ? formatMoney(m.online) : '—'}</b></span></p>
 }
 
 function EntryForm({ x }) {
@@ -117,7 +114,7 @@ function EntryForm({ x }) {
 export function ExpensesView() {
   const x = useExpensesController()
   const d = x.data
-  const money = (m) => (d ? rupees(m.total) : '—')
+  const money = (m) => (m ? formatMoney(m.total) : '—')
   const year = +x.month.slice(0, 4)
   const k = KIND[x.tab]
 
@@ -146,22 +143,22 @@ export function ExpensesView() {
       <section className="adm-card ur-stats ex-stats" aria-busy={x.loading}>
         <div>
           <span><AdminIcon d={I.up} size={15} /> Gross revenue</span>
-          <strong>{d ? money(d.revenue) : '—'}</strong>
+          <strong>{money(d?.revenue)}</strong>
           <Split m={d?.revenue} />
         </div>
         <div>
           <span className="is-green"><AdminIcon d={I.up} size={15} /> Other income</span>
-          <strong className="is-green">{d ? money(d.income) : '—'} {d && <small>{d.income.count} entr{d.income.count === 1 ? 'y' : 'ies'}</small>}</strong>
+          <strong className="is-green">{money(d?.income)} {d && <small>{d.income.count} entr{d.income.count === 1 ? 'y' : 'ies'}</small>}</strong>
           <Split m={d?.income} />
         </div>
         <div>
           <span className="is-red"><AdminIcon d={I.down} size={15} /> Expenses</span>
-          <strong className="is-red">{d ? money(d.expenses) : '—'} {d && <small>{d.expenses.count} entr{d.expenses.count === 1 ? 'y' : 'ies'}</small>}</strong>
+          <strong className="is-red">{money(d?.expenses)} {d && <small>{d.expenses.count} entr{d.expenses.count === 1 ? 'y' : 'ies'}</small>}</strong>
           <Split m={d?.expenses} />
         </div>
         <div>
           <span className="is-green"><AdminIcon d={I.wallet} size={15} /> Net profit</span>
-          <strong className={d && d.net.total < 0 ? 'is-red' : 'is-green'}>{d ? money(d.net) : '—'}</strong>
+          <strong className={d && d.net.total < 0 ? 'is-red' : 'is-green'}>{money(d?.net)}</strong>
           <Split m={d?.net} />
         </div>
         <div>

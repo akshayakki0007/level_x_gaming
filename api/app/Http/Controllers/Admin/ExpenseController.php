@@ -30,10 +30,11 @@ class ExpenseController extends Controller
         $start = Carbon::createFromFormat('Y-m-d', "{$data['month']}-01", $tz)->startOfDay();
         $end = $start->copy()->addMonth();
 
-        $invoices = Invoice::where('paid_at', '>=', $start->copy()->utc())->where('paid_at', '<', $end->copy()->utc())->get(['total', 'payment_mode']);
-        $revCash = (float) $invoices->where('payment_mode', 'cash')->sum('total');
-        $revTotal = (float) $invoices->sum('total');
-        $revenue = $this->money($revTotal, $revCash, $revTotal - $revCash);
+        // Summed in the database: only the month's totals are needed here, not the invoices.
+        $sums = Invoice::where('paid_at', '>=', $start->copy()->utc())->where('paid_at', '<', $end->copy()->utc())
+            ->selectRaw("COALESCE(SUM(total), 0) AS total, COALESCE(SUM(CASE WHEN payment_mode = 'cash' THEN total ELSE 0 END), 0) AS cash")
+            ->first();
+        $revenue = $this->money((float) $sums->total, (float) $sums->cash, (float) $sums->total - (float) $sums->cash);
 
         $entries = LedgerEntry::with('category:id,name')
             ->where('entry_date', '>=', $start->toDateString())->where('entry_date', '<', $end->toDateString())

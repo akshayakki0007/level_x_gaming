@@ -50,3 +50,12 @@ export const ADMIN_PAGES = ADMIN_MENU.flatMap((item) =>
 )
 
 export const findPage = (key) => ADMIN_PAGES.find((p) => p.key === key) || ADMIN_PAGES[0]
+
+// The open page lives in the address, so a refresh or a shared link reopens it: /admin is the Dashboard, /admin/expenses Expenses.
+export const pathFor = (key) => (key === ADMIN_PAGES[0].key ? '/admin' : `/admin/${key}`)
+
+/** '/admin/expenses' → 'expenses'; an unknown or missing page → the Dashboard. */
+export function pageFromPath(pathname) {
+  const key = pathname.replace(/^\/admin\/?/, '').replace(/\/+$/, '')
+  return findPage(key).key
+}

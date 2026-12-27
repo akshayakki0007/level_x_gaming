@@ -1,5 +1,5 @@
 // View: the invoice as printed (shop, number, customer, lines, discount, total). Used by the Billing popup and Daily Revenue.
-import { formatClock, formatMoney } from '../../models/admin/stationSession.js'
+import { formatClock, formatMoney, formatSignedMoney } from '../../models/admin/stationSession.js'
 import { adjustmentLabel, billedTo, timeRange } from '../../models/admin/billing.js'
 
 export function InvoicePaper({ inv }) {
@@ -27,7 +27,7 @@ export function InvoicePaper({ inv }) {
         <>
           <div className="iv-cut" />
           <div className="iv-row"><span>Subtotal</span><span>{formatMoney(inv.subtotal)}</span></div>
-          <div className="iv-row"><span>{adjustmentLabel(inv)}</span><span>{inv.adjustment > 0 ? '+' : '−'}{formatMoney(Math.abs(inv.adjustment))}</span></div>
+          <div className="iv-row"><span>{adjustmentLabel(inv)}</span><span>{formatSignedMoney(inv.adjustment)}</span></div>
         </>
       )}
       <div className="iv-cut" />

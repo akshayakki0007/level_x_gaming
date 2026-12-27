@@ -8,7 +8,8 @@ import {
 } from '../../models/admin/billingModel.js'
 import { cleanPhone, PHONE_RE } from '../../models/admin/customers.js'
 import { useCustomerLookup } from './useCustomerLookup.js'
-import { confirmDialog, notify } from '../../models/admin/dialogs.js'
+import { confirmDialog } from '../../models/admin/dialogs.js'
+import { printHtml } from '../../models/admin/browserExport.js'
 
 const REFRESH_MS = 30000
 
@@ -94,7 +95,7 @@ export function useBillingController({ onStationsChanged, refreshKey }) {
   }
 
   async function markPaid() {
-    if (!invoice || invoice.saving || invoice.data.paid) return
+    if (!invoice || invoice.saving) return
     if (!invoice.mode) return setInvoice((i) => ({ ...i, tried: true, error: 'Choose a payment mode.' }))
     setInvoice((i) => ({ ...i, saving: true, error: '' }))
     try {
@@ -111,14 +112,7 @@ export function useBillingController({ onStationsChanged, refreshKey }) {
     }
   }
 
-  function print() {
-    const w = window.open('', '_blank')
-    if (!w) return notify({ title: 'Pop-up blocked', message: 'Allow pop-ups for this site to print the invoice.' })
-    w.document.write(invoiceHtml(invoice.data))
-    w.document.close()
-    w.focus()
-    w.print()
-  }
+  const print = () => printHtml(invoiceHtml(invoice.data), 'print the invoice')
 
   return {
     sessions, selected, chosen, totals, allSelected, toggle, toggleAll,

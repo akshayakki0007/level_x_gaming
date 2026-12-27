@@ -1,7 +1,7 @@
 // View: Dashboard Billing panel (right side) and the invoice popup.
 import { formatClock, formatMoney } from '../../models/admin/stationSession.js'
 import {
-  adjustmentSummary, itemSummary, PAYMENT_MODES, paymentLabel, timeRange,
+  adjustmentSummary, itemSummary, PAYMENT_MODES, timeRange,
 } from '../../models/admin/billing.js'
 import { creditLabel, formatShortDate } from '../../models/admin/customers.js'
 import { AdminIcon } from './AdminIcon.jsx'
@@ -156,28 +156,24 @@ function InvoiceModal({ b }) {
   return (
     <Modal title="Invoice" onClose={b.closeInvoice} wide>
       <div className="iv-bar">
-        <p className="adm-muted">{inv.paid ? `Paid by ${paymentLabel(inv.payment_mode)}` : 'Review invoice'}</p>
+        <p className="adm-muted">Review invoice</p>
         <div className="iv-tools">
           <button type="button" className="iv-icon" title="Print" aria-label="Print invoice" onClick={b.print}><AdminIcon d={I.print} size={18} /></button>
         </div>
       </div>
       <div className="iv-actions">
-        {inv.paid ? <span className="iv-paid"><AdminIcon d={I.check} size={16} /> Paid · {paymentLabel(inv.payment_mode)}</span> : (
-          <label className={`iv-mode${v.tried && !v.mode ? ' is-bad' : ''}`}>
-            <AdminIcon d={I.card} size={16} />
-            <select value={v.mode} onChange={(e) => b.setPaymentMode(e.target.value)} aria-label="Payment mode" aria-invalid={v.tried && !v.mode}>
-              <option value="">Payment Mode *</option>
-              {PAYMENT_MODES.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
-            </select>
-          </label>
-        )}
+        <label className={`iv-mode${v.tried && !v.mode ? ' is-bad' : ''}`}>
+          <AdminIcon d={I.card} size={16} />
+          <select value={v.mode} onChange={(e) => b.setPaymentMode(e.target.value)} aria-label="Payment mode" aria-invalid={v.tried && !v.mode}>
+            <option value="">Payment Mode *</option>
+            {PAYMENT_MODES.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+          </select>
+        </label>
         <span className="iv-grow" />
         <button type="button" className="iv-wa" onClick={b.whatsapp} title={inv.customer_phone ? `Send to ${inv.customer_phone}` : 'Opens WhatsApp; pick the contact there'}>
           <AdminIcon d={I.chat} size={16} /> WhatsApp
         </button>
-        {inv.paid
-          ? <button type="button" className="btn btn-primary btn-sm" onClick={b.closeInvoice}>Done</button>
-          : <button type="button" className="btn btn-primary btn-sm" onClick={b.markPaid} disabled={v.saving}><AdminIcon d={I.check} size={16} /> {v.saving ? 'Saving…' : 'Mark as Paid'}</button>}
+        <button type="button" className="btn btn-primary btn-sm" onClick={b.markPaid} disabled={v.saving}><AdminIcon d={I.check} size={16} /> {v.saving ? 'Saving…' : 'Mark as Paid'}</button>
       </div>
       {v.error && <p className="adm-error iv-error" role="alert">{v.error}</p>}
 

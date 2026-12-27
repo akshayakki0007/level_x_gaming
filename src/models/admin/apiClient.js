@@ -13,6 +13,13 @@ export class ApiError extends Error {
     this.status = status
     this.errors = errors
   }
+
+  /** The first server message per field, renamed to the form's field names: map = { api_field: 'formField' }. */
+  fieldErrors(map) {
+    const out = {}
+    for (const [k, v] of Object.entries(this.errors ?? {})) if (map[k]) out[map[k]] = v[0]
+    return out
+  }
 }
 
 export async function api(path, { method = 'GET', body } = {}) {

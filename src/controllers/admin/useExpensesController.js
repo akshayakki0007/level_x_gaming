@@ -68,8 +68,7 @@ export function useExpensesController() {
       if (m !== month) setMonth(m) // show the month the entry went into
       else load(month)
     } catch (e) {
-      const errs = {}
-      for (const [k, v] of Object.entries(e.errors ?? {})) if (FIELD[k]) errs[FIELD[k]] = v[0]
+      const errs = e.fieldErrors?.(FIELD) ?? {}
       setForm((f) => ({ ...f, saving: false, errors: errs, error: Object.keys(errs).length ? '' : e.message }))
     }
   }

@@ -39,15 +39,13 @@ export function useSnacksController() {
     setSaving(true)
     setFormError('')
     try {
-      if (editing) await updateSnack(editing.id, snackPayload(values))
-      else await createSnack(snackPayload(values))
+      const { snack } = editing ? await updateSnack(editing.id, snackPayload(values)) : await createSnack(snackPayload(values))
+      setSnacks((list) => [...list.filter((x) => x.id !== snack.id), snack].sort((a, b) => a.name.localeCompare(b.name)))
       reset(true) // ready for the next item
-      await load()
     } catch (e) {
-      const errs2 = {}
-      for (const [k, v] of Object.entries(e.errors ?? {})) if (FIELD[k]) errs2[FIELD[k]] = v[0]
-      setErrors(errs2)
-      if (!Object.keys(errs2).length) setFormError(e.message)
+      const errs = e.fieldErrors?.(FIELD) ?? {}
+      setErrors(errs)
+      if (!Object.keys(errs).length) setFormError(e.message)
     } finally {
       setSaving(false)
     }
@@ -64,8 +62,8 @@ export function useSnacksController() {
     if (!ok) return
     try {
       await deleteSnack(s.id)
+      setSnacks((list) => list.filter((x) => x.id !== s.id))
       if (editing?.id === s.id) reset(true)
-      await load()
     } catch (e) {
       notify({ title: 'Could not delete the item', message: e.message })
     }

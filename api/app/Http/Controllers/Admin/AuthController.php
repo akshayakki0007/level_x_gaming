@@ -27,6 +27,8 @@ class AuthController extends Controller
             ]);
         }
 
+        // Tokens last 12 hours; one left behind by a closed browser is cleared at the next login instead of piling up.
+        $user->tokens()->where('expires_at', '<', now())->delete();
         $token = $user->createToken('admin-panel', ['admin'], now()->addHours(12));
 
         return response()->json([

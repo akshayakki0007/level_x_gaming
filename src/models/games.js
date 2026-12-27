@@ -30,11 +30,9 @@ export const PLATFORMS = [
   },
 ]
 
-// How the website names each admin game type; any other type keeps its admin name and short label.
+// How the website names each admin game type: the built-in platforms above, plus PC. Other types keep their admin name.
 const WEBSITE = {
-  ps4: { name: 'PlayStation 4', tag: 'PS4', icon: 'pad' },
-  ps5: { name: 'PlayStation 5', tag: 'PS5', icon: 'pad' },
-  'steering-wheel': { name: 'Racing Simulators', tag: 'G29', icon: 'wheel' },
+  ...Object.fromEntries(PLATFORMS.map(({ id, name, tag, icon }) => [id, { name, tag, icon }])),
   pc: { name: 'PC Games', tag: 'PC', icon: 'pc' },
 }
 

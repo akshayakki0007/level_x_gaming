@@ -24,7 +24,11 @@ export function sessionCost(s, now) {
 
 const pad = (n) => String(n).padStart(2, '0')
 export const formatClock = (sec) => `${pad(Math.floor(sec / 3600))}:${pad(Math.floor((sec % 3600) / 60))}:${pad(sec % 60)}`
-export const formatMoney = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+const rupees = (n) => `₹${Math.abs(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+/** 1234.5 → '₹1,234.50'; a negative amount → '−₹5.00' (never '₹-0.00'). */
+export const formatMoney = (n) => { const v = Number(n || 0); return `${v < 0 ? '−' : ''}${rupees(v)}` }
+/** Always signed, for discounts and surcharges: '+₹20.00' / '−₹16.00'. */
+export const formatSignedMoney = (n) => `${Number(n) < 0 ? '−' : '+'}${rupees(Number(n || 0))}`
 export const formatTime = (iso) => {
   const d = new Date(iso)
   return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`

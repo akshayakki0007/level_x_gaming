@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { useDashboardController } from '../../controllers/admin/useDashboardController.js'
 import { CHEVRON_UP } from '../../models/admin/sections.js'
 import { AdminBrand } from './AdminBrand.jsx'
@@ -62,6 +63,22 @@ function NavGroup({ group, d }) {
   )
 }
 
+// Page key → what to show. Rendered with key={page}, so moving to another page always starts it fresh
+// (Daily and Monthly Revenue share a component but not their state).
+const PAGES = {
+  dashboard: (d) => <StationsView onOpenResources={() => d.select('resources')} />,
+  customers: () => <CustomersView />,
+  'rate-card': (d) => <RateCardView onOpenResources={() => d.select('resources')} />,
+  resources: (d) => <ResourcesView onOpenRateCard={() => d.select('rate-card')} />,
+  snacks: () => <SnacksView />,
+  games: () => <GameListView />,
+  'live-sessions': (d) => <LiveSessionsView onOpenResources={() => d.select('resources')} />,
+  'system-usage': () => <UsageReportView />,
+  'daily-revenue': () => <RevenueReportView />,
+  'monthly-revenue': () => <RevenueReportView monthly />,
+  expenses: () => <ExpensesView />,
+}
+
 export function DashboardView({ user, onLogout }) {
   const d = useDashboardController()
   return (
@@ -91,18 +108,7 @@ export function DashboardView({ user, onLogout }) {
         </header>
 
         <main className={`adm-content${d.active === 'dashboard' ? ' is-wide' : ''}`}>
-          {d.active === 'dashboard' ? <StationsView onOpenResources={() => d.select('resources')} />
-            : d.active === 'customers' ? <CustomersView />
-            : d.active === 'rate-card' ? <RateCardView onOpenResources={() => d.select('resources')} />
-            : d.active === 'resources' ? <ResourcesView onOpenRateCard={() => d.select('rate-card')} />
-            : d.active === 'snacks' ? <SnacksView />
-            : d.active === 'games' ? <GameListView />
-            : d.active === 'live-sessions' ? <LiveSessionsView onOpenResources={() => d.select('resources')} />
-            : d.active === 'system-usage' ? <UsageReportView />
-            : d.active === 'daily-revenue' ? <RevenueReportView key="daily" />
-            : d.active === 'monthly-revenue' ? <RevenueReportView key="monthly" monthly />
-            : d.active === 'expenses' ? <ExpensesView />
-            : <ComingSoon section={d.page} />}
+          <Fragment key={d.active}>{(PAGES[d.active] ?? (() => <ComingSoon section={d.page} />))(d)}</Fragment>
         </main>
       </div>
     </div>

@@ -1,6 +1,6 @@
 // Model (pure): Billing panel — selection totals, discount / adjustment, and invoice text for print and WhatsApp.
 // The adjustment rule matches SessionPricing::adjustment() in the API.
-import { formatClock, formatMoney, formatTime } from './stationSession.js'
+import { formatClock, formatMoney, formatSignedMoney, formatTime } from './stationSession.js'
 
 export const PAYMENT_MODES = [
   { value: 'cash', label: 'Cash' },
@@ -42,9 +42,8 @@ export function adjustmentAmount(gaming, accessories, adj) {
 /** "5% off = ₹-4.50 discount applied" — the line under the box. */
 export function adjustmentSummary(adj, amount) {
   if (!amount) return ''
-  const money = `₹${amount.toFixed(2)}`
-  if (adj.percent) return `${adjustmentValue(adj)}% off = ${money} discount applied`
-  return amount < 0 ? `${money} discount applied` : `+₹${amount.toFixed(2)} price increase applied`
+  if (adj.percent) return `${adjustmentValue(adj)}% off = ${formatMoney(amount)} discount applied`
+  return amount < 0 ? `${formatMoney(amount)} discount applied` : `${formatSignedMoney(amount)} price increase applied`
 }
 
 export function billTotals(sessions, adj) {
@@ -83,7 +82,7 @@ export function invoiceText(inv) {
     out.push(`*${it.station}* (${formatClock(it.played_seconds)} played)`)
     for (const l of it.lines) out.push(`  ${l.label}: ${formatMoney(l.amount)}`)
   }
-  if (inv.adjustment) out.push('', `${adjustmentLabel(inv)}: ${inv.adjustment > 0 ? '+' : '−'}${formatMoney(Math.abs(inv.adjustment))}`)
+  if (inv.adjustment) out.push('', `${adjustmentLabel(inv)}: ${formatSignedMoney(inv.adjustment)}`)
   out.push('', `*Total: ${formatMoney(inv.total)}*`)
   if (inv.paid) out.push(`Paid by ${paymentLabel(inv.payment_mode)}. Thank you!`)
   return out.join('\n')
@@ -91,29 +90,29 @@ export function invoiceText(inv) {
 
 export const whatsappUrl = (phone, text) => `https://wa.me/${phone ? `91${phone}` : ''}?text=${encodeURIComponent(text)}`
 
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch])
+export const escapeHtml = (s) => String(s ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch])
 
 /** A printable page (receipt width) for the browser's print dialog. */
 export function invoiceHtml(inv) {
   const items = inv.items.map((it) => `
-    <div class="it"><b>${esc(it.station)}</b>
-      <small>${esc(it.type_name ?? '')} · ${esc(timeRange(it.started_at, it.ended_at))} · ${formatClock(it.played_seconds)} played</small>
-      ${it.lines.map((l) => `<div class="row"><span>${esc(l.label)}</span><span>${formatMoney(l.amount)}</span></div>`).join('')}
+    <div class="it"><b>${escapeHtml(it.station)}</b>
+      <small>${escapeHtml(it.type_name ?? '')} · ${escapeHtml(timeRange(it.started_at, it.ended_at))} · ${formatClock(it.played_seconds)} played</small>
+      ${it.lines.map((l) => `<div class="row"><span>${escapeHtml(l.label)}</span><span>${formatMoney(l.amount)}</span></div>`).join('')}
     </div>`).join('')
   const adj = inv.adjustment
-    ? `<div class="row"><span>${esc(adjustmentLabel(inv))}</span><span>${inv.adjustment > 0 ? '+' : '−'}${formatMoney(Math.abs(inv.adjustment))}</span></div>`
+    ? `<div class="row"><span>${escapeHtml(adjustmentLabel(inv))}</span><span>${formatSignedMoney(inv.adjustment)}</span></div>`
     : ''
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(inv.number)}</title><style>
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(inv.number)}</title><style>
   body{font:13px/1.45 system-ui,sans-serif;color:#111;margin:0;padding:20px}main{max-width:380px;margin:auto}
   h1{font-size:18px;margin:0}.tag{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#555}
   .meta{display:flex;justify-content:space-between;margin:10px 0;font-size:12px}hr{border:0;border-top:1px dashed #999;margin:12px 0}
   .it{margin-bottom:10px}.it small{display:block;color:#666;font-size:11px}.row{display:flex;justify-content:space-between;gap:12px}
   .total{font-size:18px;font-weight:700}.paid{margin-top:8px;font-size:12px;color:#444}
   </style></head><body><main>
-  <h1>${esc(inv.shop_name)}</h1><div class="tag">Bill of supply</div>
-  <div class="meta"><div><b>${esc(inv.number)}</b>${billedTo(inv) ? `<br>Billed to: ${esc(billedTo(inv))}` : ''}</div><div style="text-align:right">${esc(inv.date)}<br>Time: ${esc(inv.time)}</div></div>
+  <h1>${escapeHtml(inv.shop_name)}</h1><div class="tag">Bill of supply</div>
+  <div class="meta"><div><b>${escapeHtml(inv.number)}</b>${billedTo(inv) ? `<br>Billed to: ${escapeHtml(billedTo(inv))}` : ''}</div><div style="text-align:right">${escapeHtml(inv.date)}<br>Time: ${escapeHtml(inv.time)}</div></div>
   <hr>${items}${adj ? `<hr>${adj}` : ''}<hr>
   <div class="row total"><span>TOTAL</span><span>${formatMoney(inv.total)}</span></div>
-  ${inv.paid ? `<div class="paid">Paid by ${esc(paymentLabel(inv.payment_mode))}</div>` : ''}
+  ${inv.paid ? `<div class="paid">Paid by ${escapeHtml(paymentLabel(inv.payment_mode))}</div>` : ''}
   </main></body></html>`
 }

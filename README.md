@@ -65,14 +65,10 @@ D:\wamp64\bin\php\php8.4.27.1\php.exe artisan migrate
 D:\wamp64\bin\php\php8.4.27.1\php.exe artisan db:seed   # creates the admin from ADMIN_* in .env
 ```
 
-Run it (two terminals):
-
-```powershell
-cd api; D:\wamp64\bin\php\php8.4.27.1\php.exe artisan serve --port=8000
-npm run dev
-```
-
-Then open http://localhost:5173/admin. In dev, Vite forwards `/api` to `http://127.0.0.1:8000`.
+Run it: keep WAMP running (it serves the API from `api/public`), then double-click `start-dev.cmd` (or run `npm run dev`
+in a terminal of your own). Open http://localhost:5173/admin. In dev, Vite forwards `/api` to
+`http://127.0.0.1/cafe/api/public/api` (WAMP's Apache), so there is no API process to keep alive.
+To use `php artisan serve --port=8000` instead, set `API_PROXY=http://127.0.0.1:8000` before `npm run dev`.
 
 API routes (`api/routes/api.php`): `GET /api/health`, `POST /api/admin/login`, `GET /api/admin/me`, `POST /api/admin/logout`, and for Manage Resources `GET|POST /api/admin/resources` (`name` — unique, case-insensitive — and `game_type_id`), `PUT /api/admin/resources/{id}` (rename only; game type is fixed), `DELETE /api/admin/resources/{id}`, `PUT /api/admin/resources/order` (`ids` in display order), `POST /api/admin/resources/bulk-delete` (`ids`); and for the Rate Card `GET /api/admin/rate-card` (game types that have stations), `PUT /api/admin/rate-card/{id}` (`billing_interval_min`, `max_players`, `prices: [{day, players, price}]`, `accessories: [{name, billing, price}]`, `happy_hours: {is_enabled, starts_at, ends_at, days, prices}`; days 1 = Mon … 7 = Sun), `DELETE /api/admin/rate-card/{id}/prices`; and for the Dashboard station cards `GET /api/admin/stations` (every station, its rates right now and its live session), `POST /api/admin/stations/{id}/sessions` (`players`), `PATCH /api/admin/sessions/{id}` (`players`, `accessories: [{id, qty}]`), `POST /api/admin/sessions/{id}/pause|resume|finish`, `DELETE /api/admin/sessions/{id}` (Reset: discard, not billed); `PATCH /api/admin/sessions/{id}` also takes `customer_name`, `customer_phone`, `note`. Billing panel: `GET /api/admin/billing` (finished sessions waiting to be billed, today's revenue), `POST /api/admin/billing/{id}/continue`, `PATCH /api/admin/billing/{id}` (`play_amount`), `DELETE /api/admin/billing/{id}` (Reset), `POST /api/admin/invoices/preview` and `POST /api/admin/invoices` (`session_ids`, `adjustment: {type: flat|percent, value, accessories}`, `customer_name`, `customer_phone`, and `payment_mode` cash/upi/card to mark it paid). Customer Details: `GET /api/admin/customers` (`search`, `limit`; with visits, played and spent from finished sessions, totals and the default credit), `POST /api/admin/customers` (`name`, `phone` — 10 digits, unique — `credit_limit`), `PUT|DELETE /api/admin/customers/{id}`, `GET /api/admin/customers/{id}/sessions`, `PUT /api/admin/customers/default-credit` (`value`; 0 = no limit).
 

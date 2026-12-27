@@ -37,6 +37,5 @@ export function unitProfit(s) {
 export function profitText(s) {
   const p = unitProfit(s)
   if (!p) return '—'
-  const money = p.amount < 0 ? `−${formatMoney(-p.amount)}` : formatMoney(p.amount)
-  return p.percent == null ? money : `${money} (${p.percent}%)`
+  return p.percent == null ? formatMoney(p.amount) : `${formatMoney(p.amount)} (${p.percent}%)`
 }

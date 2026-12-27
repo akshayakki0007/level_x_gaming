@@ -7,8 +7,11 @@ import { periodFor, periodLabel, shiftDay, todayIso, toCsvText } from '../../mod
 import { invoiceHtml, invoiceText, whatsappUrl } from '../../models/admin/billing.js'
 import { formatMoney } from '../../models/admin/stationSession.js'
 import { confirmDialog, notify } from '../../models/admin/dialogs.js'
+import { downloadText, printHtml } from '../../models/admin/browserExport.js'
 
 const monthStart = () => `${todayIso().slice(0, 7)}-01`
+
+const EDIT_FIELD = { customer_name: 'name', customer_phone: 'phone', payment_mode: 'mode' }
 
 export function useRevenueReportController({ monthly = false } = {}) {
   const [mode, setMode] = useState(monthly ? 'month' : 'date') // 'date' | 'month' | 'range'
@@ -109,25 +112,8 @@ export function useRevenueReportController({ monthly = false } = {}) {
       if (viewing?.id === invoice.id) setViewing(invoice)
       reload()
     } catch (e) {
-      setEdit((s) => ({ ...s, saving: false, error: e.message, errors: e.errors ? { name: e.errors.customer_name?.[0], phone: e.errors.customer_phone?.[0], mode: e.errors.payment_mode?.[0] } : {} }))
+      setEdit((s) => ({ ...s, saving: false, error: e.message, errors: e.fieldErrors?.(EDIT_FIELD) ?? {} }))
     }
-  }
-
-  function download(name, text, type) {
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([text], { type }))
-    a.download = name
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
-  }
-
-  function printPage(html, what) {
-    const w = window.open('', '_blank')
-    if (!w) return notify({ title: 'Pop-up blocked', message: `Allow pop-ups for this site to ${what}.` })
-    w.document.write(html)
-    w.document.close()
-    w.focus()
-    w.print()
   }
 
   const fileStem = `revenue-${period.from}${period.to === period.from ? '' : `_${period.to}`}`
@@ -150,7 +136,7 @@ export function useRevenueReportController({ monthly = false } = {}) {
     toggleAll: () => setSelected(allSelected ? new Set() : new Set(rows.map((i) => i.id))),
     view: setViewing,
     closeView: () => setViewing(null),
-    print: () => printPage(invoiceHtml(viewing), 'print the invoice'),
+    print: () => printHtml(invoiceHtml(viewing), 'print the invoice'),
     whatsapp: () => window.open(whatsappUrl(viewing.customer_phone, invoiceText(viewing)), '_blank', 'noopener'),
     remove,
     removeSelected,
@@ -158,7 +144,7 @@ export function useRevenueReportController({ monthly = false } = {}) {
     closeEdit: () => setEdit(null),
     setEditField: (k, v) => setEdit((e) => ({ ...e, form: { ...e.form, [k]: v } })),
     saveEdit,
-    exportExcel: () => download(`${fileStem}.csv`, toCsvText(exportRows(rows)), 'text/csv;charset=utf-8'),
-    exportPdf: () => printPage(tableHtml(monthly ? 'Monthly Revenue' : 'Daily Revenue', `${periodLabel(period)} · ${rows.length} invoice${rows.length === 1 ? '' : 's'}`, exportRows(rows)), 'export a PDF'),
+    exportExcel: () => downloadText(`${fileStem}.csv`, toCsvText(exportRows(rows))),
+    exportPdf: () => printHtml(tableHtml(monthly ? 'Monthly Revenue' : 'Daily Revenue', `${periodLabel(period)} · ${rows.length} invoice${rows.length === 1 ? '' : 's'}`, exportRows(rows)), 'export a PDF'),
   }
 }

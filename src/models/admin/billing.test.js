@@ -23,7 +23,7 @@ test('a percentage is a discount off gaming, plus accessories when ticked', () =
   assert.equal(adjustmentAmount(80, 10, adj({ percent: true, value: '100' })), -90)
   assert.equal(adjustmentError(adj({ percent: true, value: '-5' })), 'Enter a discount percentage between 0 and 100.')
   assert.equal(adjustmentError(adj({ percent: true, value: '150' })), 'Enter a discount percentage between 0 and 100.')
-  assert.equal(adjustmentSummary(adj({ percent: true, value: '5' }), -4.5), '5% off = ₹-4.50 discount applied')
+  assert.equal(adjustmentSummary(adj({ percent: true, value: '5' }), -4.5), '5% off = −₹4.50 discount applied')
   assert.equal(adjustmentSummary(adj({ value: '20' }), 20), '+₹20.00 price increase applied')
   assert.equal(adjustmentSummary(adj({ percent: true, value: '0' }), 0), '')
   assert.equal(adjustmentError(adj({ value: 'abc' })), 'Enter an amount like -50 or 20.')

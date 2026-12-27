@@ -1,5 +1,7 @@
 // Model: Reports → System Usage. Date spans for Date / Month / Range, and the formatting of figures and CSV.
 // Dates are 'YYYY-MM-DD' strings; times come from the API already in shop time ('2026-12-26T17:40:00+05:30').
+import { formatClock } from './stationSession.js'
+
 const pad = (n) => String(n).padStart(2, '0')
 const iso = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`
 const parse = (s) => new Date(`${s}T00:00:00Z`)
@@ -40,7 +42,7 @@ export function fmtAvg(sec) {
   return h ? `${h}h ${m}m ${s}s` : `${m}m ${s}s`
 }
 
-export const fmtClock = (sec) => `${pad(Math.floor(sec / 3600))}:${pad(Math.floor((sec % 3600) / 60))}:${pad(sec % 60)}`
+export { formatClock as fmtClock } from './stationSession.js'
 
 /** '2026-12-26T23:08:00+05:30' → '11:08 pm', read as written (shop time), whatever the browser's time zone. */
 export function fmtTime(at) {
@@ -61,5 +63,5 @@ export function toCsvText(lines) {
 
 export const usageCsv = (rows) => toCsvText([
   ['Date', 'Station', 'Game Type', 'Start Time', 'End Time', 'Duration', 'Status'],
-  ...rows.map((r) => [dmy(r.started_at.slice(0, 10)), r.station ?? '', r.game_type ?? '', fmtTime(r.started_at), fmtTime(r.ended_at), fmtClock(r.played_seconds), statusLabel(r.status)]),
+  ...rows.map((r) => [dmy(r.started_at.slice(0, 10)), r.station ?? '', r.game_type ?? '', fmtTime(r.started_at), fmtTime(r.ended_at), formatClock(r.played_seconds), statusLabel(r.status)]),
 ])

@@ -1,5 +1,6 @@
 // Model (pure): Customer Details — form checks, search, sorting, labels and the Excel (CSV) export.
 import { formatClock, formatMoney } from './stationSession.js'
+import { toCsvText } from './usageReport.js'
 
 export const PHONE_RE = /^\d{10}$/
 const MONEY_RE = /^\d+(\.\d{1,2})?$/
@@ -82,10 +83,4 @@ export function exportRows(list, defaultCredit) {
 }
 
 /** CSV that Excel opens correctly (BOM for ₹, CRLF lines). Phone is written as text so leading digits stay. */
-export function toCsv(rows) {
-  const cell = (v, i, r) => {
-    const s = r > 0 && i === 1 ? `="${v}"` : v
-    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
-  }
-  return '\uFEFF' + rows.map((row, r) => row.map((v, i) => cell(v, i, r)).join(',')).join('\r\n')
-}
+export const toCsv = ([head, ...body]) => toCsvText([head, ...body.map((row) => row.map((v, i) => (i === 1 ? `="${v}"` : v)))])

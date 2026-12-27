@@ -7,6 +7,8 @@ import {
   emptyForm, exportRows, filterCustomers, sortCustomers, toCsv, toCustomerPayload, toForm, validateCustomer,
 } from '../../models/admin/customers.js'
 import { confirmDialog, notify } from '../../models/admin/dialogs.js'
+import { downloadText, printHtml } from '../../models/admin/browserExport.js'
+import { tableHtml } from '../../models/admin/revenueReport.js'
 
 export function useCustomersController() {
   const [customers, setCustomers] = useState([])
@@ -98,30 +100,12 @@ export function useCustomersController() {
     }
   }
 
-  function exportExcel() {
-    const blob = new Blob([toCsv(exportRows(rows, defaultCredit))], { type: 'text/csv;charset=utf-8' })
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = `customers-${new Date().toISOString().slice(0, 10)}.csv`
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
-  }
+  const exportExcel = () => downloadText(`customers-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(exportRows(rows, defaultCredit)))
 
   /** Opens a print-ready table; choose "Save as PDF" in the print dialog. */
   function exportPdf() {
-    const [head, ...body] = exportRows(rows, defaultCredit)
-    const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch])
-    const w = window.open('', '_blank')
-    if (!w) return notify({ title: 'Pop-up blocked', message: 'Allow pop-ups for this site to export a PDF.' })
-    w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Customers</title><style>
-      body{font:13px system-ui,sans-serif;margin:24px;color:#111}h1{font-size:18px;margin:0 0 4px}p{margin:0 0 16px;color:#555}
-      table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #ddd}th{background:#f3f4f6}
-    </style></head><body><h1>Customer List</h1><p>${body.length} customers · ${esc(new Date().toLocaleString())}</p>
-      <table><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead>
-      <tbody>${body.map((r) => `<tr>${r.map((v) => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></body></html>`)
-    w.document.close()
-    w.focus()
-    w.print()
+    const table = exportRows(rows, defaultCredit)
+    printHtml(tableHtml('Customer List', `${table.length - 1} customers · ${new Date().toLocaleString()}`, table), 'export a PDF')
   }
 
   return {

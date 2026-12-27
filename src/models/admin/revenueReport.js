@@ -1,11 +1,11 @@
 // Model (pure): Reports → Daily Revenue — invoice labels, search, sort, the edit form check, and Excel / PDF export.
-import { paymentLabel } from './billing.js'
+import { escapeHtml as esc, paymentLabel } from './billing.js'
 import { PHONE_RE } from './customers.js'
-import { formatClock, formatMoney } from './stationSession.js'
+import { formatClock, formatSignedMoney } from './stationSession.js'
 
 export const paymentGroup = (mode) => (mode === 'cash' ? 'Cash' : 'Online')
 
-export const discountText = (inv) => (inv.adjustment ? `${inv.adjustment < 0 ? '−' : '+'}${formatMoney(Math.abs(inv.adjustment))}` : '—')
+export const discountText = (inv) => (inv.adjustment ? formatSignedMoney(inv.adjustment) : '—')
 
 export const customerLabel = (inv) => inv.customer_name || inv.customer_phone || 'Walk-in'
 
@@ -33,8 +33,6 @@ export const exportRows = (list) => [
     i.subtotal.toFixed(2), i.adjustment.toFixed(2), i.total.toFixed(2), paymentLabel(i.payment_mode),
   ]),
 ]
-
-const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch])
 
 /** A print-ready table page; the browser's print dialog saves it as PDF. */
 export function tableHtml(title, subtitle, [head, ...body]) {

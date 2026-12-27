@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { fetchUsage } from '../../models/admin/usageReportModel.js'
 import { periodFor, shiftDay, todayIso, usageCsv } from '../../models/admin/usageReport.js'
+import { downloadText } from '../../models/admin/browserExport.js'
 
 export function useUsageReportController() {
   const [mode, setMode] = useState('date') // 'date' | 'month' | 'range'
@@ -33,13 +34,7 @@ export function useUsageReportController() {
 
   function exportCsv() {
     if (!data?.rows.length) return
-    const blob = new Blob([usageCsv(data.rows)], { type: 'text/csv;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `system-usage-${period.from}${period.to === period.from ? '' : `_${period.to}`}.csv`
-    a.click()
-    URL.revokeObjectURL(url)
+    downloadText(`system-usage-${period.from}${period.to === period.from ? '' : `_${period.to}`}.csv`, usageCsv(data.rows))
   }
 
   return {
