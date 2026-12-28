@@ -8,7 +8,7 @@ import {
   formatClock, formatMoney, playedSeconds, remainingSeconds, sessionCost, stopAlertsDue, stopState, withAccessoryQty,
 } from '../../models/admin/stationSession.js'
 import { beep, speak } from '../../models/admin/announce.js'
-import { confirmDialog, notify } from '../../models/admin/dialogs.js'
+import { confirmDialog, dismiss, notify } from '../../models/admin/dialogs.js'
 
 const REFRESH_MS = 30000
 const ALERTS_KEY = 'levelx-stop-alerts' // stop-timer alerts already raised in this tab, so a refresh doesn't repeat them
@@ -68,8 +68,9 @@ export function useStationsController({ onFinished } = {}) {
       fired.current.add(a.key)
       if (a.kind === 'warn') {
         beep()
-        notify({ title: 'Session ending soon', message: `${a.st.name}: session ending in 1 minute`, tone: 'warning' })
+        notify({ title: 'Session ending soon', message: `${a.st.name}: session ending in 1 minute`, tone: 'warning', id: `stop-warn-${a.st.id}` })
       } else {
+        dismiss(`stop-warn-${a.st.id}`) // the 1-minute warning is out of date now
         beep(2)
         speak(`${a.st.name}, time is up`)
         notify({ title: 'Time is up', message: `${a.st.name} has been paused.`, tone: 'warning' })
@@ -163,14 +164,11 @@ export function useStationsController({ onFinished } = {}) {
       if (ok) setStopDialog(null)
       return ok
     },
-    /** Add minutes to the limit; a session stopped by its limit carries on straight away. */
+    /** Add minutes to the limit; the server resumes a session its limit had stopped. */
     async addTime(st, minutes) {
-      const wasUp = stopState(st.session, now) === 'up'
-      const data = await act(st, () => updateSession(st.session.id, { stop_after_min: (st.session.stop_after_min ?? 0) + minutes }))
-      if (!data) return false
-      if (wasUp && data.station.session?.status === 'paused') await act(st, () => resumeSession(st.session.id))
-      setStopDialog(null)
-      return true
+      const ok = !!(await act(st, () => updateSession(st.session.id, { stop_after_min: (st.session.stop_after_min ?? 0) + minutes })))
+      if (ok) setStopDialog(null)
+      return ok
     },
     clearStopLimit: (st) => act(st, () => updateSession(st.session.id, { stop_after_min: null })),
     async finish(st) {

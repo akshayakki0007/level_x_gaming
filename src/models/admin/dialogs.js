@@ -26,9 +26,20 @@ function open(dialog) {
 export const confirmDialog = ({ title, message = '', details = [], confirmLabel = 'Confirm', cancelLabel = 'Cancel', tone = 'primary' }) =>
   open({ kind: 'confirm', title, message, details, confirmLabel, cancelLabel, tone })
 
-/** Show a message with one OK button. tone 'error' for failures, 'info' otherwise. */
-export const notify = ({ title, message = '', tone = 'error', confirmLabel = 'OK' }) =>
-  open({ kind: 'notify', title, message, details: [], confirmLabel, tone })
+/** Show a message with one OK button. tone 'error' for failures, 'info' otherwise. `id` names it for dismiss(). */
+export const notify = ({ title, message = '', tone = 'error', confirmLabel = 'OK', id = null }) =>
+  open({ kind: 'notify', title, message, details: [], confirmLabel, tone, id })
+
+/** Close every message named `id`, on screen or still waiting (e.g. a warning that is out of date). */
+export function dismiss(id) {
+  for (let i = queue.length - 1; i >= 0; i--) {
+    if (queue[i].id === id) queue.splice(i, 1)[0].resolve(undefined)
+  }
+  if (current?.id === id) {
+    current.resolve(undefined)
+    showNext()
+  }
+}
 
 /** Close the open dialog with an answer and show the next one waiting, if any. */
 export function answer(value) {

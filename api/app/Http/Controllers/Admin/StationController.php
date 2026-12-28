@@ -105,7 +105,13 @@ class StationController extends Controller
             if ($data['stop_after_min'] !== null && $data['stop_after_min'] <= $played) {
                 throw ValidationException::withMessages(['stop_after_min' => "Choose more than {$played} minutes."]);
             }
+            $stoppedByLimit = $session->status === 'paused' && $session->isAtStopLimit();
             $session->stop_after_min = $data['stop_after_min'];
+            // Add time or switching the stop timer off after time is up: play carries on straight away.
+            if ($stoppedByLimit) {
+                $this->closePause($session);
+                $session->status = 'running';
+            }
         }
         if (array_intersect_key($data, ['customer_name' => 1, 'customer_phone' => 1])) {
             $this->linkCustomer($session);

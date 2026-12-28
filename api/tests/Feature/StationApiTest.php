@@ -257,6 +257,43 @@ class StationApiTest extends TestCase
         $this->postJson("/api/admin/sessions/$id/resume")->assertOk()->assertJsonPath('station.session.status', 'running');
     }
 
+    public function test_turning_the_stop_timer_off_after_time_up_resumes_the_session(): void
+    {
+        $this->signIn();
+        $id = $this->start($this->station())->json('station.session.id');
+        $this->limit($id, 30)->assertOk();
+        $this->later(40);
+
+        $this->limit($id, null)->assertOk()
+            ->assertJsonPath('station.session.status', 'running')
+            ->assertJsonPath('station.session.stop_after_min', null);
+        $this->later(10);
+        $this->assertSame(2400, GameSession::find($id)->playedSeconds()); // 30 played + 10 after resuming; the 10 min stopped aren't billed
+    }
+
+    public function test_adding_time_after_the_limit_resumes_in_the_same_request(): void
+    {
+        $this->signIn();
+        $id = $this->start($this->station())->json('station.session.id');
+        $this->limit($id, 30)->assertOk();
+        $this->later(31); // nobody has read the session since the limit passed
+
+        $this->limit($id, 60)->assertOk()
+            ->assertJsonPath('station.session.status', 'running')
+            ->assertJsonPath('station.session.paused_seconds', 60);
+    }
+
+    public function test_changing_the_limit_of_a_session_paused_by_staff_keeps_it_paused(): void
+    {
+        $this->signIn();
+        $id = $this->start($this->station())->json('station.session.id');
+        $this->later(10);
+        $this->postJson("/api/admin/sessions/$id/pause")->assertOk();
+
+        $this->limit($id, 60)->assertOk()->assertJsonPath('station.session.status', 'paused');
+        $this->limit($id, null)->assertOk()->assertJsonPath('station.session.status', 'paused');
+    }
+
     public function test_finish_after_the_limit_bills_only_up_to_the_limit(): void
     {
         $this->signIn();
