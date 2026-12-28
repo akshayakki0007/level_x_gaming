@@ -25,6 +25,7 @@ class LiveController extends Controller
         }
 
         $s = GameSession::active()->where('resource_id', $resource->id)->first();
+        $s?->applyStopLimit();
         $iso = fn ($d) => $d?->toIso8601ZuluString('millisecond');
 
         return response()->json([

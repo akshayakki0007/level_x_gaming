@@ -27,6 +27,7 @@ class StationController extends Controller
         $resources = Resource::with(['gameType' => fn ($q) => $q->with($this->typeRelations())])
             ->orderBy('sort_order')->orderBy('id')->get();
         $sessions = GameSession::active()->whereIn('resource_id', $resources->pluck('id'))->get()->keyBy('resource_id');
+        $sessions->each->applyStopLimit();
 
         return [
             'now' => now()->toIso8601ZuluString('millisecond'),
@@ -75,6 +76,7 @@ class StationController extends Controller
             'customer_name' => ['sometimes', 'nullable', 'string', 'max:100'],
             'customer_phone' => ['sometimes', 'nullable', 'regex:/^\d{10}$/'],
             'note' => ['sometimes', 'nullable', 'string', 'max:500'],
+            'stop_after_min' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:1440'],
         ], [
             'accessories.*.id.in' => 'That accessory is not on this game type’s Rate Card.',
             'customer_phone.regex' => 'Enter a 10-digit mobile number.',
@@ -97,6 +99,13 @@ class StationController extends Controller
             if (array_key_exists($field, $data)) {
                 $session->{$field} = trim((string) $data[$field]) ?: null;
             }
+        }
+        if (array_key_exists('stop_after_min', $data)) {
+            $played = intdiv($session->playedSeconds(), 60);
+            if ($data['stop_after_min'] !== null && $data['stop_after_min'] <= $played) {
+                throw ValidationException::withMessages(['stop_after_min' => "Choose more than {$played} minutes."]);
+            }
+            $session->stop_after_min = $data['stop_after_min'];
         }
         if (array_intersect_key($data, ['customer_name' => 1, 'customer_phone' => 1])) {
             $this->linkCustomer($session);
@@ -129,6 +138,9 @@ class StationController extends Controller
     {
         $this->mustBeActive($session);
         if ($session->status === 'paused') {
+            if ($session->isAtStopLimit()) {
+                throw ValidationException::withMessages(['session' => 'Time is up. Add time or turn off the stop timer first.']);
+            }
             $this->closePause($session);
             $session->update(['status' => 'running']);
         }
@@ -174,6 +186,7 @@ class StationController extends Controller
 
     private function mustBeActive(GameSession $session): void
     {
+        $session->applyStopLimit();
         if (! $session->isActive()) {
             throw ValidationException::withMessages(['session' => 'This session has already ended.']);
         }
@@ -198,7 +211,7 @@ class StationController extends Controller
 
         return [
             'now' => now()->toIso8601ZuluString('millisecond'),
-            'station' => $this->present($resource, GameSession::active()->where('resource_id', $resource->id)->first()),
+            'station' => $this->present($resource, tap(GameSession::active()->where('resource_id', $resource->id)->first(), fn ($s) => $s?->applyStopLimit())),
         ];
     }
 
@@ -244,6 +257,7 @@ class StationController extends Controller
             'started_at' => $iso($s->started_at),
             'paused_at' => $iso($s->paused_at),
             'paused_seconds' => $s->paused_seconds,
+            'stop_after_min' => $s->stop_after_min,
             'ended_at' => $iso($s->ended_at),
             'amount' => $s->amount === null ? null : (float) $s->amount,
         ];

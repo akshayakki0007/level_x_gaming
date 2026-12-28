@@ -203,4 +203,95 @@ class StationApiTest extends TestCase
         $this->deleteJson("/api/admin/sessions/$id")->assertNoContent();
         $this->deleteJson("/api/admin/resources/{$r->id}")->assertNoContent();
     }
+
+    private function limit(int $id, ?int $min)
+    {
+        return $this->patchJson("/api/admin/sessions/$id", ['stop_after_min' => $min]);
+    }
+
+    public function test_stop_limit_is_saved_and_returned(): void
+    {
+        $this->signIn();
+        $id = $this->start($this->station())->json('station.session.id');
+
+        $this->limit($id, 60)->assertOk()->assertJsonPath('station.session.stop_after_min', 60);
+        $this->limit($id, null)->assertOk()->assertJsonPath('station.session.stop_after_min', null);
+    }
+
+    public function test_stop_limit_must_be_more_than_played_minutes(): void
+    {
+        $this->signIn();
+        $id = $this->start($this->station())->json('station.session.id');
+        $this->later(45);
+
+        $this->limit($id, 30)->assertStatus(422)->assertJsonPath('errors.stop_after_min.0', 'Choose more than 45 minutes.');
+        $this->limit($id, 45)->assertStatus(422);
+        $this->limit($id, 1441)->assertStatus(422)->assertJsonValidationErrors('stop_after_min');
+        $this->limit($id, 46)->assertOk()->assertJsonPath('station.session.stop_after_min', 46);
+    }
+
+    public function test_reading_stations_pauses_at_the_exact_limit_moment(): void
+    {
+        $this->signIn();
+        $id = $this->start($this->station())->json('station.session.id'); // 18:00 IST = 12:30Z
+        $this->limit($id, 30)->assertOk();
+        $this->later(50);
+
+        $this->getJson('/api/admin/stations')->assertOk()
+            ->assertJsonPath('stations.0.session.status', 'paused')
+            ->assertJsonPath('stations.0.session.paused_at', '2026-12-28T13:00:00.000Z')
+            ->assertJsonPath('stations.0.session.paused_seconds', 0);
+        $this->assertSame(1800, GameSession::find($id)->playedSeconds());
+    }
+
+    public function test_resume_is_refused_at_the_limit(): void
+    {
+        $this->signIn();
+        $id = $this->start($this->station())->json('station.session.id');
+        $this->limit($id, 30)->assertOk();
+        $this->later(40);
+
+        $this->postJson("/api/admin/sessions/$id/resume")->assertStatus(422)
+            ->assertJsonPath('errors.session.0', 'Time is up. Add time or turn off the stop timer first.');
+        $this->limit($id, 60)->assertOk();
+        $this->postJson("/api/admin/sessions/$id/resume")->assertOk()->assertJsonPath('station.session.status', 'running');
+    }
+
+    public function test_finish_after_the_limit_bills_only_up_to_the_limit(): void
+    {
+        $this->signIn();
+        $id = $this->start($this->station())->json('station.session.id');
+        $this->limit($id, 60)->assertOk();
+        $this->later(150);
+
+        $this->postJson("/api/admin/sessions/$id/finish")->assertOk()->assertJsonPath('session.amount', 150);
+        $done = GameSession::find($id);
+        $this->assertSame(3600, $done->played_seconds);
+        $this->assertSame(1, $done->intervals);
+    }
+
+    public function test_live_view_shows_the_session_paused_at_the_limit(): void
+    {
+        $this->signIn();
+        $r = $this->station();
+        $id = $this->start($r)->json('station.session.id');
+        $this->limit($id, 30)->assertOk();
+        $this->later(40);
+
+        $this->getJson("/api/live/{$r->fresh()->live_token}")->assertOk()->assertJsonPath('session.status', 'paused');
+    }
+
+    public function test_continue_from_billing_clears_the_limit(): void
+    {
+        $this->signIn();
+        $id = $this->start($this->station())->json('station.session.id');
+        $this->limit($id, 30)->assertOk();
+        $this->later(40);
+        $this->postJson("/api/admin/sessions/$id/finish")->assertOk();
+
+        $this->postJson("/api/admin/billing/$id/continue")->assertOk();
+        $this->getJson('/api/admin/stations')->assertOk()
+            ->assertJsonPath('stations.0.session.status', 'running')
+            ->assertJsonPath('stations.0.session.stop_after_min', null);
+    }
 }

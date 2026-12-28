@@ -12,7 +12,7 @@ class GameSession extends Model
 {
     protected $fillable = [
         'resource_id', 'game_type_id', 'customer_id', 'invoice_id', 'intervals', 'play_amount', 'accessories_amount', 'customer_name', 'customer_phone', 'note', 'played_seconds', 'status', 'players', 'interval_min', 'rate', 'is_happy_hour',
-        'accessories', 'started_at', 'paused_at', 'paused_seconds', 'ended_at', 'amount',
+        'accessories', 'started_at', 'paused_at', 'paused_seconds', 'stop_after_min', 'ended_at', 'amount',
     ];
 
     protected $casts = [
@@ -20,6 +20,7 @@ class GameSession extends Model
         'accessories' => 'array', 'started_at' => 'datetime', 'paused_at' => 'datetime', 'paused_seconds' => 'integer',
         'ended_at' => 'datetime', 'amount' => 'decimal:2', 'customer_id' => 'integer', 'played_seconds' => 'integer',
         'invoice_id' => 'integer', 'intervals' => 'integer', 'play_amount' => 'decimal:2', 'accessories_amount' => 'decimal:2',
+        'stop_after_min' => 'integer',
     ];
 
     public function resource(): BelongsTo
@@ -64,5 +65,28 @@ class GameSession extends Model
         $end = $this->ended_at ?? $this->paused_at ?? $now ?? now();
 
         return max(0, (int) $this->started_at->diffInSeconds($end, true) - $this->paused_seconds);
+    }
+
+    /** Stop timer: true when the limit has been played (a running session past it is still due to be paused). */
+    public function isAtStopLimit(): bool
+    {
+        return $this->stop_after_min !== null && $this->playedSeconds() >= $this->stop_after_min * 60;
+    }
+
+    /**
+     * Stop timer: pause a running session that has played its limit, from the exact moment the limit was reached
+     * (not now), so the played time and the bill stop there even if nobody had the dashboard open.
+     * Returns true when it paused the session.
+     */
+    public function applyStopLimit(): bool
+    {
+        if ($this->status !== 'running' || ! $this->isAtStopLimit()) {
+            return false;
+        }
+        $this->paused_at = $this->started_at->copy()->addSeconds($this->paused_seconds + $this->stop_after_min * 60);
+        $this->status = 'paused';
+        $this->save();
+
+        return true;
     }
 }

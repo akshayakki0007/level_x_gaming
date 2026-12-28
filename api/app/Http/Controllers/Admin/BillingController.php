@@ -48,7 +48,7 @@ class BillingController extends Controller
             $session->update([
                 'status' => 'running',
                 'paused_seconds' => $session->paused_seconds + (int) $session->ended_at->diffInSeconds(now(), true),
-                'ended_at' => null, 'amount' => null, 'played_seconds' => null,
+                'ended_at' => null, 'amount' => null, 'played_seconds' => null, 'stop_after_min' => null,
                 'intervals' => null, 'play_amount' => null, 'accessories_amount' => null,
             ]);
             $session->resource()->update(['status' => 'busy']);
