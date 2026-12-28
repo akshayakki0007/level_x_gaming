@@ -22,7 +22,32 @@ export function sessionCost(s, now) {
   return { units, play, accessories, total: round2(play + accessories) }
 }
 
+// Stop timer: the session pauses once `stop_after_min` minutes have been played (the server enforces it).
+export const STOP_PRESETS = [30, 60, 90]
+export const WARN_SECONDS = 60
+
+/** Seconds left before the stop timer pauses the session; null when there is no limit. */
+export function remainingSeconds(s, now) {
+  if (!s || s.stop_after_min == null) return null
+  return Math.max(0, s.stop_after_min * 60 - playedSeconds(s, now))
+}
+
+/** 'none' (no limit), 'counting', 'warning' (last minute) or 'up' (limit reached). */
+export function stopState(s, now) {
+  const left = remainingSeconds(s, now)
+  if (left === null) return 'none'
+  if (left === 0) return 'up'
+  return left <= WARN_SECONDS ? 'warning' : 'counting'
+}
+
 const pad = (n) => String(n).padStart(2, '0')
+
+/** Time left on the stop timer: '32:10' under an hour, '1:05:00' from an hour. */
+export const formatLeft = (sec) => {
+  const h = Math.floor(sec / 3600)
+  const m = Math.floor((sec % 3600) / 60)
+  return h ? `${h}:${pad(m)}:${pad(sec % 60)}` : `${m}:${pad(sec % 60)}`
+}
 export const formatClock = (sec) => `${pad(Math.floor(sec / 3600))}:${pad(Math.floor((sec % 3600) / 60))}:${pad(sec % 60)}`
 const rupees = (n) => `₹${Math.abs(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 /** 1234.5 → '₹1,234.50'; a negative amount → '−₹5.00' (never '₹-0.00'). */

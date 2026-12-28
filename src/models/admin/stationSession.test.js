@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   playedSeconds, intervals, sessionCost, formatClock, formatMoney, intervalLabel, rateFor, accessoryQty, withAccessoryQty,
+  remainingSeconds, stopState, formatLeft, STOP_PRESETS, WARN_SECONDS,
 } from './stationSession.js'
 
 const T0 = Date.parse('2026-12-28T12:30:00.000Z')
@@ -61,4 +62,35 @@ test('groupByType keeps first-seen type order and station order, and counts live
   ])
   assert.deepEqual(groups.map((g) => [g.type.name, g.stations.map((s) => s.id), g.active]), [['PS5', [10, 12], 1], ['PS4', [11], 1]])
   assert.deepEqual(groupByType([]), [])
+})
+
+test('time left counts played time down from the limit', () => {
+  assert.equal(remainingSeconds(session(), min(10)), null)
+  assert.equal(remainingSeconds(session({ stop_after_min: 30 }), min(10)), 1200)
+  assert.equal(remainingSeconds(session({ stop_after_min: 30 }), min(45)), 0)
+  assert.equal(remainingSeconds(null, min(1)), null)
+})
+
+test('time left ignores paused time', () => {
+  assert.equal(remainingSeconds(session({ stop_after_min: 30, paused_seconds: 600 }), min(25)), 900)
+})
+
+test('stop state is up once played reaches the limit', () => {
+  const s = session({ stop_after_min: 30 })
+  assert.equal(stopState(session(), min(5)), 'none')
+  assert.equal(stopState(s, min(10)), 'counting')
+  assert.equal(stopState(s, min(29)), 'warning')
+  assert.equal(stopState(s, T0 + 29 * 60000 - 1000), 'counting') // 61 s left
+  assert.equal(stopState(s, min(30)), 'up')
+})
+
+test('time left reads as m:ss or h:mm:ss', () => {
+  assert.equal(formatLeft(1930), '32:10')
+  assert.equal(formatLeft(59), '0:59')
+  assert.equal(formatLeft(3900), '1:05:00')
+})
+
+test('stop timer presets and warning time', () => {
+  assert.deepEqual(STOP_PRESETS, [30, 60, 90])
+  assert.equal(WARN_SECONDS, 60)
 })
