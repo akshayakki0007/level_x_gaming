@@ -410,6 +410,21 @@ select option { background: var(--card); }
 .is-running .st-timer { color: #d1fae5; background: rgba(74, 222, 128, .1); border-color: rgba(74, 222, 128, .35); }
 .is-paused .st-timer { color: var(--gold); }
 
+/* Dashboard → Edit timer (pencil on the timer, HH : MM : SS popup) */
+.st-timer-wrap { position: relative; }
+.et-edit { position: absolute; top: 50%; right: 10px; transform: translateY(-50%); display: inline-flex; padding: 7px; color: var(--muted); background: rgba(255, 255, 255, .08); border: 1px solid var(--line-2); border-radius: 50%; cursor: pointer; }
+.et-edit:hover:not(:disabled) { color: var(--text); background: rgba(255, 255, 255, .16); }
+.et-edit:disabled { opacity: .4; cursor: not-allowed; }
+.et-form > p { margin: 0 0 16px; font-size: 14px; }
+.et-boxes { display: flex; justify-content: center; align-items: flex-end; }
+.et-box-wrap { display: flex; align-items: flex-end; }
+.et-box-wrap > b { padding: 0 8px 14px; font: 700 20px/1 var(--head); color: var(--muted); }
+.et-box { display: grid; justify-items: center; gap: 6px; }
+.et-box small { font-size: 11px; font-weight: 600; letter-spacing: .08em; color: var(--muted); }
+.et-box input { width: 68px; padding: 10px 6px; font: 700 22px/1 var(--head); text-align: center; font-variant-numeric: tabular-nums; color: var(--text); background: rgba(255, 255, 255, .06); border: 1px solid var(--line-2); border-radius: 10px; outline: none; }
+.et-box input:focus { border-color: var(--primary-light); box-shadow: 0 0 0 3px rgba(var(--primary-rgb), .25); }
+.et-form .cu-err { display: block; margin-top: 12px; text-align: center; }
+
 .st-controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .st-btn { font: 600 12px/1 var(--body); padding: 9px 4px; border-radius: 6px; cursor: pointer; color: var(--text); background: rgba(255, 255, 255, .08); border: 1px solid var(--line-2); transition: background .15s, opacity .15s; }
 .st-btn:disabled { opacity: .4; cursor: not-allowed; }

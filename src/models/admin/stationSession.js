@@ -58,6 +58,17 @@ export function stopAlertsDue(stations, now, fired) {
 
 const pad = (n) => String(n).padStart(2, '0')
 
+/** Edit timer: seconds → the HH / MM / SS boxes ('01', '15', '13'). */
+export const splitHms = (sec) => ({ h: pad(Math.floor(sec / 3600)), m: pad(Math.floor((sec % 3600) / 60)), s: pad(sec % 60) })
+
+/** Edit timer: the boxes → seconds, or null when a box isn't a whole number in range (HH 0–23, MM and SS 0–59). Empty = 0. */
+export function joinHms({ h, m, s }) {
+  const parts = [h, m, s].map((v) => (String(v).trim() === '' ? 0 : /^\d+$/.test(String(v).trim()) ? Number(v) : NaN))
+  const [hh, mm, ss] = parts
+  if (parts.some(Number.isNaN) || hh > 23 || mm > 59 || ss > 59) return null
+  return hh * 3600 + mm * 60 + ss
+}
+
 /** Time left on the stop timer: '32:10' under an hour, '1:05:00' from an hour. */
 export const formatLeft = (sec) => {
   const h = Math.floor(sec / 3600)

@@ -77,6 +77,7 @@ class StationController extends Controller
             'customer_phone' => ['sometimes', 'nullable', 'regex:/^\d{10}$/'],
             'note' => ['sometimes', 'nullable', 'string', 'max:500'],
             'stop_after_min' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:1440'],
+            'elapsed_seconds' => ['sometimes', 'integer', 'min:0', 'max:86400'],
         ], [
             'accessories.*.id.in' => 'That accessory is not on this game type’s Rate Card.',
             'customer_phone.regex' => 'Enter a 10-digit mobile number.',
@@ -100,6 +101,10 @@ class StationController extends Controller
                 $session->{$field} = trim((string) $data[$field]) ?: null;
             }
         }
+        if (array_key_exists('elapsed_seconds', $data)) {
+            // Edit timer (staff forgot to press Start): move the start back so the time played reads as entered.
+            $session->started_at = ($session->paused_at ?? now())->copy()->subSeconds($data['elapsed_seconds'] + $session->paused_seconds);
+        }
         if (array_key_exists('stop_after_min', $data)) {
             $played = intdiv($session->playedSeconds(), 60);
             if ($data['stop_after_min'] !== null && $data['stop_after_min'] <= $played) {
@@ -117,6 +122,7 @@ class StationController extends Controller
             $this->linkCustomer($session);
         }
         $session->save();
+        $session->applyStopLimit(); // an edited timer may already be past the stop limit
 
         return $this->station($session->resource);
     }

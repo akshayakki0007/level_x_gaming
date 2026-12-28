@@ -29,6 +29,7 @@ export function useStationsController({ onFinished } = {}) {
   const offset = useRef(0) // server clock − this computer's clock
   const edits = useRef({}) // stationId → number of the newest players/accessory edit
   const [stopDialog, setStopDialog] = useState(null) // { stationId, mode: 'set' | 'add' } while the Stop timer popup is open
+  const [timerEdit, setTimerEdit] = useState(null) // stationId while the Edit timer popup is open
   const fired = useRef(null) // stop-timer alert keys already raised (see readFired)
 
   const applyServerTime = (iso) => { offset.current = Date.parse(iso) - Date.now() }
@@ -171,6 +172,19 @@ export function useStationsController({ onFinished } = {}) {
       return ok
     },
     clearStopLimit: (st) => act(st, () => updateSession(st.session.id, { stop_after_min: null })),
+
+    // Edit timer (staff forgot to press Start): set the time played; the server moves the start back.
+    timerEditOf: () => {
+      const st = timerEdit && stations.find((s) => s.id === timerEdit)
+      return st?.session ? st : null
+    },
+    openTimerEdit: (st) => { setError(st.id, ''); setTimerEdit(st.id) },
+    closeTimerEdit: () => setTimerEdit(null),
+    async saveTimer(st, seconds) {
+      const ok = !!(await act(st, () => updateSession(st.session.id, { elapsed_seconds: seconds })))
+      if (ok) setTimerEdit(null)
+      return ok
+    },
     async finish(st) {
       const total = sessionCost(st.session, now).total
       const ok = await confirmDialog({

@@ -10,6 +10,7 @@ import {
 import { AdminIcon } from './AdminIcon.jsx'
 import { BillingPanel } from './BillingPanel.jsx'
 import { StopTimerBanner, StopTimerDialog, StopTimerSwitch } from './StopTimer.jsx'
+import { EditTimerButton, EditTimerDialog } from './EditTimer.jsx'
 
 const USERS = 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75'
 const PAD = 'M6 11h4M8 9v4M15 12h.01M18 10h.01M17.3 5H6.7a4 4 0 0 0-4 3.6L2 15a3 3 0 0 0 5.4 2l1.5-2h6.2l1.5 2a3 3 0 0 0 5.4-2l-.7-6.4A4 4 0 0 0 17.3 5z'
@@ -118,7 +119,10 @@ function StationCard({ st, c }) {
         </div>
       </header>
 
-      <div className="st-timer" role="timer" aria-label={`${st.name} time played`}>{formatClock(playedSeconds(s, c.now))}</div>
+      <div className="st-timer-wrap">
+        <div className="st-timer" role="timer" aria-label={`${st.name} time played`}>{formatClock(playedSeconds(s, c.now))}</div>
+        <EditTimerButton st={st} c={c} />
+      </div>
 
       <StopTimerBanner st={st} c={c} />
 
@@ -201,6 +205,7 @@ export function StationsView({ onOpenResources }) {
       </div>
       <BillingPanel b={b} />
       <StopTimerDialog c={c} />
+      <EditTimerDialog c={c} />
     </div>
   )
 }

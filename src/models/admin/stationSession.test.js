@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   playedSeconds, intervals, sessionCost, formatClock, formatMoney, intervalLabel, rateFor, accessoryQty, withAccessoryQty,
-  remainingSeconds, stopState, formatLeft, STOP_PRESETS, WARN_SECONDS, stopAlertsDue,
+  remainingSeconds, stopState, formatLeft, STOP_PRESETS, WARN_SECONDS, stopAlertsDue, splitHms, joinHms,
 } from './stationSession.js'
 
 const T0 = Date.parse('2026-12-28T12:30:00.000Z')
@@ -104,4 +104,21 @@ test('each stop alert is due once per session and limit', () => {
   assert.deepEqual(stopAlertsDue([st()], min(40), new Set()).map((a) => a.key), ['7:30:up'])
   // more time added: a new limit warns again
   assert.deepEqual(stopAlertsDue([st({ stop_after_min: 60 })], min(59), new Set(['7:30:warn', '7:30:up'])).map((a) => a.key), ['7:60:warn'])
+})
+
+test('edit timer splits seconds into HH MM SS and back', () => {
+  assert.deepEqual(splitHms(4513), { h: '01', m: '15', s: '13' })
+  assert.deepEqual(splitHms(0), { h: '00', m: '00', s: '00' })
+  assert.equal(joinHms({ h: '01', m: '15', s: '13' }), 4513)
+  assert.equal(joinHms({ h: '', m: '5', s: '' }), 300) // empty boxes count as 0
+  assert.equal(joinHms({ h: '23', m: '59', s: '59' }), 86399)
+})
+
+test('edit timer refuses impossible times', () => {
+  assert.equal(joinHms({ h: '24', m: '00', s: '00' }), null)
+  assert.equal(joinHms({ h: '00', m: '60', s: '00' }), null)
+  assert.equal(joinHms({ h: '00', m: '00', s: '75' }), null)
+  assert.equal(joinHms({ h: '-1', m: '00', s: '00' }), null)
+  assert.equal(joinHms({ h: '1.5', m: '00', s: '00' }), null)
+  assert.equal(joinHms({ h: 'ab', m: '00', s: '00' }), null)
 })

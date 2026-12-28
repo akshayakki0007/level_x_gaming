@@ -294,6 +294,57 @@ class StationApiTest extends TestCase
         $this->limit($id, null)->assertOk()->assertJsonPath('station.session.status', 'paused');
     }
 
+    public function test_editing_the_timer_moves_the_start_back_and_keeps_counting(): void
+    {
+        $this->signIn();
+        $id = $this->start($this->station())->json('station.session.id'); // 18:00 IST = 12:30Z
+        $this->later(2);
+
+        $this->patchJson("/api/admin/sessions/$id", ['elapsed_seconds' => 4500])->assertOk() // forgot Start: 1:15:00 played
+            ->assertJsonPath('station.session.status', 'running')
+            ->assertJsonPath('station.session.started_at', '2026-12-28T11:17:00.000Z');
+        $this->later(10);
+        $this->postJson("/api/admin/sessions/$id/finish")->assertOk()->assertJsonPath('session.amount', 300); // 85 min → 2 × 150
+    }
+
+    public function test_editing_a_paused_timer_keeps_it_paused_at_the_new_time(): void
+    {
+        $this->signIn();
+        $id = $this->start($this->station())->json('station.session.id');
+        $this->later(20);
+        $this->postJson("/api/admin/sessions/$id/pause")->assertOk();
+        $this->later(5);
+        $this->postJson("/api/admin/sessions/$id/resume")->assertOk(); // 300 s paused so far
+        $this->later(5);
+        $this->postJson("/api/admin/sessions/$id/pause")->assertOk();
+
+        $this->patchJson("/api/admin/sessions/$id", ['elapsed_seconds' => 600])->assertOk()
+            ->assertJsonPath('station.session.status', 'paused');
+        $this->later(30);
+        $this->assertSame(600, GameSession::find($id)->playedSeconds());
+    }
+
+    public function test_editing_the_timer_past_the_stop_limit_stops_it_at_the_limit(): void
+    {
+        $this->signIn();
+        $id = $this->start($this->station())->json('station.session.id');
+        $this->limit($id, 60)->assertOk();
+
+        $this->patchJson("/api/admin/sessions/$id", ['elapsed_seconds' => 4000])->assertOk()
+            ->assertJsonPath('station.session.status', 'paused');
+        $this->assertSame(3600, GameSession::find($id)->playedSeconds());
+    }
+
+    public function test_edited_timer_must_be_between_zero_and_24_hours(): void
+    {
+        $this->signIn();
+        $id = $this->start($this->station())->json('station.session.id');
+
+        $this->patchJson("/api/admin/sessions/$id", ['elapsed_seconds' => -1])->assertStatus(422)->assertJsonValidationErrors('elapsed_seconds');
+        $this->patchJson("/api/admin/sessions/$id", ['elapsed_seconds' => 86401])->assertStatus(422)->assertJsonValidationErrors('elapsed_seconds');
+        $this->patchJson("/api/admin/sessions/$id", ['elapsed_seconds' => 0])->assertOk();
+    }
+
     public function test_finish_after_the_limit_bills_only_up_to_the_limit(): void
     {
         $this->signIn();
