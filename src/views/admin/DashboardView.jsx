@@ -107,7 +107,7 @@ export function DashboardView({ user, onLogout }) {
           </div>
         </header>
 
-        <main className={`adm-content${d.active === 'dashboard' ? ' is-wide' : ''}`}>
+        <main className="adm-content">
           <Fragment key={d.active}>{(PAGES[d.active] ?? (() => <ComingSoon section={d.page} />))(d)}</Fragment>
         </main>
       </div>
