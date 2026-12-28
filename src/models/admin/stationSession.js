@@ -40,6 +40,22 @@ export function stopState(s, now) {
   return left <= WARN_SECONDS ? 'warning' : 'counting'
 }
 
+/**
+ * Stop-timer alerts to raise now: [{ key, kind: 'warn' | 'up', st }]. `fired` holds keys already raised, so each
+ * alert comes once per session and limit ('7:30:warn'); adding time makes a new limit, which can warn again.
+ */
+export function stopAlertsDue(stations, now, fired) {
+  const due = []
+  for (const st of stations) {
+    const state = stopState(st.session, now)
+    const kind = state === 'up' ? 'up' : state === 'warning' ? 'warn' : null
+    if (!kind) continue
+    const key = `${st.session.id}:${st.session.stop_after_min}:${kind}`
+    if (!fired.has(key)) due.push({ key, kind, st })
+  }
+  return due
+}
+
 const pad = (n) => String(n).padStart(2, '0')
 
 /** Time left on the stop timer: '32:10' under an hour, '1:05:00' from an hour. */

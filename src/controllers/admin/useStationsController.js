@@ -4,10 +4,18 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   finishSession, listStations, pauseSession, resetSession, resumeSession, startSession, updateSession,
 } from '../../models/admin/stationsModel.js'
-import { formatClock, formatMoney, playedSeconds, sessionCost, withAccessoryQty } from '../../models/admin/stationSession.js'
-import { confirmDialog } from '../../models/admin/dialogs.js'
+import {
+  formatClock, formatMoney, playedSeconds, remainingSeconds, sessionCost, stopAlertsDue, stopState, withAccessoryQty,
+} from '../../models/admin/stationSession.js'
+import { beep, speak } from '../../models/admin/announce.js'
+import { confirmDialog, notify } from '../../models/admin/dialogs.js'
 
 const REFRESH_MS = 30000
+const ALERTS_KEY = 'levelx-stop-alerts' // stop-timer alerts already raised in this tab, so a refresh doesn't repeat them
+
+function readFired() {
+  try { return new Set(JSON.parse(sessionStorage.getItem(ALERTS_KEY)) ?? []) } catch { return new Set() }
+}
 
 export function useStationsController({ onFinished } = {}) {
   const [stations, setStations] = useState([])
@@ -20,6 +28,8 @@ export function useStationsController({ onFinished } = {}) {
   const [players, setPlayers] = useState({}) // stationId → players picked before Start
   const offset = useRef(0) // server clock − this computer's clock
   const edits = useRef({}) // stationId → number of the newest players/accessory edit
+  const [stopDialog, setStopDialog] = useState(null) // { stationId, mode: 'set' | 'add' } while the Stop timer popup is open
+  const fired = useRef(null) // stop-timer alert keys already raised (see readFired)
 
   const applyServerTime = (iso) => { offset.current = Date.parse(iso) - Date.now() }
   const putStation = (station) => setStations((list) => list.map((s) => (s.id === station.id ? station : s)))
@@ -47,6 +57,27 @@ export function useStationsController({ onFinished } = {}) {
     window.addEventListener('focus', onFocus)
     return () => { clearInterval(tick); clearInterval(refresh); window.removeEventListener('focus', onFocus) }
   }, [load])
+
+  // Stop timer: warn in the last minute, announce when time is up (once each), and reload so the server records the pause.
+  useEffect(() => {
+    if (loading) return
+    fired.current ??= readFired()
+    const due = stopAlertsDue(stations, now, fired.current)
+    if (!due.length) return
+    for (const a of due) {
+      fired.current.add(a.key)
+      if (a.kind === 'warn') {
+        beep()
+        notify({ title: 'Session ending soon', message: `${a.st.name}: session ending in 1 minute`, tone: 'warning' })
+      } else {
+        beep(2)
+        speak(`${a.st.name}, time is up`)
+        notify({ title: 'Time is up', message: `${a.st.name} has been paused.`, tone: 'warning' })
+      }
+    }
+    sessionStorage.setItem(ALERTS_KEY, JSON.stringify([...fired.current].slice(-200)))
+    if (due.some((a) => a.kind === 'up')) load()
+  }, [now, stations, loading, load])
 
   async function act(st, call) {
     setBusy((b) => ({ ...b, [st.id]: true }))
@@ -110,7 +141,38 @@ export function useStationsController({ onFinished } = {}) {
       if (data) setOpen((o) => ({ ...o, [st.id]: true }))
     },
     pause: (st) => act(st, () => pauseSession(st.session.id)),
-    resume: (st) => act(st, () => resumeSession(st.session.id)),
+    /** At the stop limit, Resume would stop again at once: ask for more time instead. */
+    resume(st) {
+      if (stopState(st.session, now) === 'up') return setStopDialog({ stationId: st.id, mode: 'add' })
+      return act(st, () => resumeSession(st.session.id))
+    },
+
+    // Stop timer
+    stopStateOf: (st) => stopState(st.session, now),
+    leftOf: (st) => remainingSeconds(st.session, now),
+    stopDialog: (() => {
+      const st = stopDialog && stations.find((s) => s.id === stopDialog.stationId)
+      return st?.session ? { st, mode: stopDialog.mode } : null
+    })(),
+    openStop: (st) => { setError(st.id, ''); setStopDialog({ stationId: st.id, mode: 'set' }) },
+    openAddTime: (st) => { setError(st.id, ''); setStopDialog({ stationId: st.id, mode: 'add' }) },
+    closeStop: () => setStopDialog(null),
+    /** Set the limit (minutes of play). Resolves true when saved; the popup shows the error otherwise. */
+    async setStopLimit(st, minutes) {
+      const ok = !!(await act(st, () => updateSession(st.session.id, { stop_after_min: minutes })))
+      if (ok) setStopDialog(null)
+      return ok
+    },
+    /** Add minutes to the limit; a session stopped by its limit carries on straight away. */
+    async addTime(st, minutes) {
+      const wasUp = stopState(st.session, now) === 'up'
+      const data = await act(st, () => updateSession(st.session.id, { stop_after_min: (st.session.stop_after_min ?? 0) + minutes }))
+      if (!data) return false
+      if (wasUp && data.station.session?.status === 'paused') await act(st, () => resumeSession(st.session.id))
+      setStopDialog(null)
+      return true
+    },
+    clearStopLimit: (st) => act(st, () => updateSession(st.session.id, { stop_after_min: null })),
     async finish(st) {
       const total = sessionCost(st.session, now).total
       const ok = await confirmDialog({

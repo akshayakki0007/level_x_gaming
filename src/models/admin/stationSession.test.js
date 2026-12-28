@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   playedSeconds, intervals, sessionCost, formatClock, formatMoney, intervalLabel, rateFor, accessoryQty, withAccessoryQty,
-  remainingSeconds, stopState, formatLeft, STOP_PRESETS, WARN_SECONDS,
+  remainingSeconds, stopState, formatLeft, STOP_PRESETS, WARN_SECONDS, stopAlertsDue,
 } from './stationSession.js'
 
 const T0 = Date.parse('2026-12-28T12:30:00.000Z')
@@ -93,4 +93,15 @@ test('time left reads as m:ss or h:mm:ss', () => {
 test('stop timer presets and warning time', () => {
   assert.deepEqual(STOP_PRESETS, [30, 60, 90])
   assert.equal(WARN_SECONDS, 60)
+})
+
+test('each stop alert is due once per session and limit', () => {
+  const st = (over) => ({ id: 1, name: 'PS5 2', session: session({ id: 7, stop_after_min: 30, ...over }) })
+  assert.deepEqual(stopAlertsDue([st(), { id: 2, session: null }], min(10), new Set()), [])
+  assert.deepEqual(stopAlertsDue([st()], min(29), new Set()).map((a) => [a.key, a.kind]), [['7:30:warn', 'warn']])
+  assert.deepEqual(stopAlertsDue([st()], min(29), new Set(['7:30:warn'])), [])
+  // first seen after the limit: only the time-up alert
+  assert.deepEqual(stopAlertsDue([st()], min(40), new Set()).map((a) => a.key), ['7:30:up'])
+  // more time added: a new limit warns again
+  assert.deepEqual(stopAlertsDue([st({ stop_after_min: 60 })], min(59), new Set(['7:30:warn', '7:30:up'])).map((a) => a.key), ['7:60:warn'])
 })
