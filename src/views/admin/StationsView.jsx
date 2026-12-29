@@ -22,7 +22,7 @@ const USER = 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 
 
 function Section({ icon, title, extra, children }) {
   return (
-    <details className="st-sec" open>
+    <details className="st-sec">
       <summary>
         <AdminIcon d={icon} size={16} /> <span>{title}</span>{extra && <em>{extra}</em>}
         <span className="st-caret"><AdminIcon d={CARET} size={14} /></span>
