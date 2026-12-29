@@ -1,9 +1,8 @@
 // Controller: Dashboard Billing panel — finished sessions, selection, discount, customer, invoice preview and payment.
 import { useCallback, useEffect, useState } from 'react'
 import {
-  adjustmentError, billTotals, emptyAdjustment, invoiceHtml, toAdjustmentPayload,
+  adjustmentError, billTotals, emptyAdjustment, invoiceHtml, invoiceText, toAdjustmentPayload, whatsappUrl,
 } from '../../models/admin/billing.js'
-import { downloadReceipt, useReceiptSender } from './useReceiptSender.js'
 import {
   continueSession, discardSession, editPlayAmount, listBilling, payInvoice, previewInvoice,
 } from '../../models/admin/billingModel.js'
@@ -95,21 +94,13 @@ export function useBillingController({ onStationsChanged, refreshKey }) {
     else reload()
   }
 
-  const receipt = useReceiptSender()
-
   async function markPaid() {
     if (!invoice || invoice.saving) return
     if (!invoice.mode) return setInvoice((i) => ({ ...i, tried: true, error: 'Choose a payment mode.' }))
     setInvoice((i) => ({ ...i, saving: true, error: '' }))
     try {
-      const { invoice: paid } = await payInvoice({ ...invoice.request, payment_mode: invoice.mode })
-      if (paid.customer_phone) {
-        // Keep the popup open on the paid bill: the receipt image is copied now, then "Open WhatsApp".
-        setInvoice((i) => ({ ...i, data: paid, paid: true, saving: false }))
-        receipt.prepare(paid)
-      } else {
-        setInvoice(null) // paid: close the popup (the invoice is in Reports → Daily Revenue)
-      }
+      await payInvoice({ ...invoice.request, payment_mode: invoice.mode })
+      setInvoice(null) // paid: close the popup (the invoice is in Reports → Daily Revenue)
       setSelected(new Set())
       setAdj(emptyAdjustment())
       setPhone('')
@@ -160,11 +151,9 @@ export function useBillingController({ onStationsChanged, refreshKey }) {
     },
 
     invoice,
-    closeInvoice: () => setInvoice((i) => { if (i?.saving) return i; receipt.reset(); return null }),
+    closeInvoice: () => setInvoice((i) => (i?.saving ? i : null)),
     setPaymentMode: (mode) => setInvoice((i) => ({ ...i, mode, error: '' })),
     markPaid, print,
-    receipt,
-    whatsapp: () => receipt.prepare(invoice.data),
-    downloadImage: () => downloadReceipt(invoice.data),
+    whatsapp: () => window.open(whatsappUrl(invoice.data.customer_phone, invoiceText(invoice.data)), '_blank', 'noopener'),
   }
 }

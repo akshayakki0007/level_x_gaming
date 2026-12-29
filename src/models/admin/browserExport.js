@@ -1,13 +1,10 @@
 // Model: getting a report out of the browser — a downloaded file (Excel opens the CSV) or a print window ("Save as PDF").
 import { notify } from './dialogs.js'
 
-/** Download text as a file. */
-export const downloadText = (name, text, type = 'text/csv;charset=utf-8') => downloadBlob(new Blob([text], { type }), name)
-
-/** Download a blob as a file. The object URL is released a moment later, once the download has started. */
-export function downloadBlob(blob, name) {
+/** Download text as a file. The object URL is released a moment later, once the download has started. */
+export function downloadText(name, text, type = 'text/csv;charset=utf-8') {
   const a = document.createElement('a')
-  a.href = URL.createObjectURL(blob)
+  a.href = URL.createObjectURL(new Blob([text], { type }))
   a.download = name
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)

@@ -8,5 +8,4 @@ export const HOURS = 'Open every day, 12 PM – 10 PM'
 export const EMAIL = 'akshaykgangurde@gmail.com'
 export const ADDRESS = 'Jail Road, Nashik, Maharashtra'
 export const INSTAGRAM = 'https://www.instagram.com/levelx.nashik/'
-export const INSTAGRAM_HANDLE = '@levelx.nashik' // printed on WhatsApp receipts
 export const MAPS = 'https://www.google.com/maps/search/?api=1&query=Jail+Road+Nashik+Maharashtra'
