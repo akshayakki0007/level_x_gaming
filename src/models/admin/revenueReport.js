@@ -9,10 +9,13 @@ export const discountText = (inv) => (inv.adjustment ? formatSignedMoney(inv.adj
 
 export const customerLabel = (inv) => inv.customer_name || inv.customer_phone || 'Walk-in'
 
+/** The games played on an invoice's stations; invoices from before games were recorded have none. */
+export const gamesLabel = (inv) => (inv.games?.length ? inv.games.join(', ') : '—')
+
 export function filterInvoices(list, q) {
   const s = q.trim().toLowerCase()
   if (!s) return list
-  return list.filter((i) => [i.number, i.customer_name, i.customer_phone, ...(i.stations ?? [])].some((v) => v && v.toLowerCase().includes(s)))
+  return list.filter((i) => [i.number, i.customer_name, i.customer_phone, ...(i.stations ?? []), ...(i.games ?? [])].some((v) => v && v.toLowerCase().includes(s)))
 }
 
 /** Newest first ('desc') or oldest first ('asc'), by the time paid. */
@@ -27,9 +30,9 @@ export function validateInvoiceEdit(f) {
 }
 
 export const exportRows = (list) => [
-  ['Invoice', 'Date', 'Time', 'Customer', 'Phone', 'Stations', 'Played', 'Amount', 'Discount', 'Total', 'Payment'],
+  ['Invoice', 'Date', 'Time', 'Customer', 'Phone', 'Stations', 'Game', 'Played', 'Amount', 'Discount', 'Total', 'Payment'],
   ...list.map((i) => [
-    i.number, i.date, i.time, customerLabel(i), i.customer_phone ?? '', (i.stations ?? []).join(', '), formatClock(i.played_seconds),
+    i.number, i.date, i.time, customerLabel(i), i.customer_phone ?? '', (i.stations ?? []).join(', '), (i.games ?? []).join(', '), formatClock(i.played_seconds),
     i.subtotal.toFixed(2), i.adjustment.toFixed(2), i.total.toFixed(2), paymentLabel(i.payment_mode),
   ]),
 ]

@@ -166,4 +166,20 @@ class RevenueReportApiTest extends TestCase
         $this->assertSame([$c->id], Invoice::pluck('id')->all());
         $this->assertSame(2, GameSession::whereNull('invoice_id')->count());
     }
+
+    public function test_each_invoice_lists_the_games_played(): void
+    {
+        $with = $this->invoice('2026-12-27 09:00', 100, 0, 'cash');
+        $items = $with->items;
+        $items[0]['game'] = 'GTA V';
+        $items[] = [...$items[0], 'station' => 'PS5 9', 'game' => 'GTA V'];   // same game on two stations: listed once
+        $items[] = [...$items[0], 'station' => 'PS5 8', 'game' => null];
+        $with->update(['items' => $items]);
+        $this->invoice('2026-12-27 10:00', 100, 0, 'cash');                    // an invoice from before games were recorded
+        $this->signIn();
+
+        $this->getJson('/api/admin/reports/revenue?from=2026-12-27&to=2026-12-27')->assertOk()
+            ->assertJsonPath('invoices.0.games', [])
+            ->assertJsonPath('invoices.1.games', ['GTA V']);
+    }
 }

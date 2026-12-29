@@ -1,7 +1,7 @@
 // View: Reports → Daily Revenue (day / range) and Monthly Revenue (month / range, with `monthly`) — span picker, totals, and the invoice list. An invoice number opens the invoice;
 // the pencil corrects its customer or payment mode; the bin deletes it and sends its sessions back to Billing.
 import { useRevenueReportController } from '../../controllers/admin/useRevenueReportController.js'
-import { MONTHS, customerLabel, discountText, paymentGroup, yearChoices } from '../../models/admin/revenueReport.js'
+import { MONTHS, customerLabel, discountText, gamesLabel, paymentGroup, yearChoices } from '../../models/admin/revenueReport.js'
 import { periodLabel } from '../../models/admin/usageReport.js'
 import { PAYMENT_MODES, paymentLabel } from '../../models/admin/billing.js'
 import { cleanPhone } from '../../models/admin/customers.js'
@@ -167,7 +167,7 @@ export function RevenueReportView({ monthly = false }) {
                 <tr>
                   <th className="rv-check"><input type="checkbox" checked={r.allSelected} onChange={r.toggleAll} aria-label="Select all invoices" /></th>
                   {dated ? <>{sortTh}<th>Invoice</th></> : sortTh}
-                  <th>Customer</th><th>Stations</th><th>Played Time</th><th className="is-num">Amount</th><th className="is-num">Discount</th>
+                  <th>Customer</th><th>Stations</th><th>Game</th><th>Played Time</th><th className="is-num">Amount</th><th className="is-num">Discount</th>
                   <th className="is-num">Total</th><th>Payment</th><th className="is-num">Actions</th>
                 </tr>
               </thead>
@@ -179,6 +179,7 @@ export function RevenueReportView({ monthly = false }) {
                     <td><button type="button" className="rv-num" onClick={() => r.view(inv)}>{inv.number}</button>{!dated && <small className="rv-time">{inv.time}</small>}</td>
                     <td className={inv.customer_name || inv.customer_phone ? 'rv-cust' : 'rv-cust adm-muted'}>{customerLabel(inv)}</td>
                     <td>{inv.stations.join(', ')}</td>
+                    <td className={inv.games?.length ? undefined : 'adm-muted'}>{gamesLabel(inv)}</td>
                     <td className="ur-dur">{formatClock(inv.played_seconds)}</td>
                     <td className="is-num adm-muted">{formatMoney(inv.subtotal)}</td>
                     <td className={`is-num${inv.adjustment < 0 ? ' is-red' : ''}`}>{discountText(inv)}</td>

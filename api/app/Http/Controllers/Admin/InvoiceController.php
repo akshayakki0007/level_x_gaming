@@ -104,6 +104,7 @@ class InvoiceController extends Controller
         return [
             ...$i->receipt(),
             'stations' => $items->pluck('station')->unique()->values()->all(),
+            'games' => $items->pluck('game')->filter()->unique()->values()->all(), // invoices from before games were recorded: []
             'played_seconds' => (int) $items->sum('played_seconds'),
         ];
     }
