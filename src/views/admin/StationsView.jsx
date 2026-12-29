@@ -16,6 +16,7 @@ import { EditTimerButton, EditTimerDialog } from './EditTimer.jsx'
 const USERS = 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75'
 const PAD = 'M6 11h4M8 9v4M15 12h.01M18 10h.01M17.3 5H6.7a4 4 0 0 0-4 3.6L2 15a3 3 0 0 0 5.4 2l1.5-2h6.2l1.5 2a3 3 0 0 0 5.4-2l-.7-6.4A4 4 0 0 0 17.3 5z'
 const SNACK = 'M18 8h1a4 4 0 0 1 0 8h-1M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4zM6 1v3M10 1v3M14 1v3'
+const DISC = 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z'
 const CARET = 'M6 9l6 6 6-6'
 const USER = 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z'
 
@@ -67,21 +68,19 @@ function Accessories({ st, c }) {
 function GameBox({ st, c }) {
   const g = useGameBox(st.session, st.type.games ?? [], (name) => c.saveGame(st, name))
   return (
-    <div className="st-cust st-game">
-      <div className="st-cust-body">
-        <div className="st-cust-name">
-          <input value={g.value} maxLength={100} placeholder="Game being played (optional)" aria-label={`Game on ${st.name}`} autoComplete="off"
-            onChange={(e) => g.setValue(e.target.value)} onBlur={() => { g.blur(); g.closeSuggestions() }} />
-          {g.suggestions.length > 0 && (
-            <ul className="st-suggest" role="listbox" aria-label="Matching games">
-              {g.suggestions.map((name) => (
-                <li key={name} role="option" aria-selected="false">
-                  <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => g.pick(name)}>{name}</button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+    <div className="st-cust-body st-game">
+      <div className="st-cust-name">
+        <input value={g.value} maxLength={100} placeholder="Game being played (optional)" aria-label={`Game on ${st.name}`} autoComplete="off"
+          onChange={(e) => g.setValue(e.target.value)} onBlur={() => { g.blur(); g.closeSuggestions() }} />
+        {g.suggestions.length > 0 && (
+          <ul className="st-suggest" role="listbox" aria-label="Matching games">
+            {g.suggestions.map((name) => (
+              <li key={name} role="option" aria-selected="false">
+                <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => g.pick(name)}>{name}</button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </div>
   )
@@ -172,6 +171,7 @@ function StationCard({ st, c }) {
           <>
             <Section icon={PAD} title="Accessories"><Accessories st={st} c={c} /></Section>
             <Section icon={SNACK} title="Snacks"><p className="st-empty"><i>No active snacks</i></p></Section>
+            <Section icon={DISC} title="Game" extra={s.game_name}><GameBox key={`g${s.id}`} st={st} c={c} /></Section>
           </>
         )}
       </div>
@@ -183,7 +183,6 @@ function StationCard({ st, c }) {
         <strong>{formatMoney(cost.total)}</strong>
       </footer>
     </article>
-    {s && <GameBox key={`g${s.id}`} st={st} c={c} />}
     {s && <CustomerBox key={s.id} st={st} c={c} />}
     </div>
   )
