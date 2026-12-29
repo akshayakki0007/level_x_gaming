@@ -169,4 +169,21 @@ class BillingApiTest extends TestCase
         $running = $this->postJson("/api/admin/stations/{$this->ps5->id}/sessions")->json('station.session.id');
         $this->deleteJson("/api/admin/billing/$running")->assertStatus(422);
     }
+
+    public function test_the_game_played_is_on_the_invoice_item(): void
+    {
+        $a = $this->played(60, [], ['game_name' => 'GTA V']);
+        $b = $this->played(60);
+        $body = ['session_ids' => [$a, $b], 'adjustment' => ['type' => 'flat', 'value' => 0]];
+        $items = $this->postJson('/api/admin/invoices/preview', $body)->assertOk()->json('invoice.items');
+        $this->assertSame(['GTA V', null], [$items[0]['game'], $items[1]['game']]);
+        $this->postJson('/api/admin/invoices', [...$body, 'payment_mode' => 'cash'])->assertCreated()->assertJsonPath('invoice.items.0.game', 'GTA V');
+    }
+
+    public function test_continue_keeps_the_game(): void
+    {
+        $a = $this->played(30, [], ['game_name' => 'Tekken 8']);
+        $this->postJson("/api/admin/billing/$a/continue")->assertOk();
+        $this->assertSame('Tekken 8', GameSession::find($a)->game_name);
+    }
 }
