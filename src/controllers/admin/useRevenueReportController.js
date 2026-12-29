@@ -5,7 +5,7 @@ import { deleteInvoice, deleteInvoices, fetchRevenue, updateInvoice } from '../.
 import { exportRows, filterInvoices, sortInvoices, tableHtml, validateInvoiceEdit } from '../../models/admin/revenueReport.js'
 import { periodFor, periodLabel, shiftDay, todayIso, toCsvText } from '../../models/admin/usageReport.js'
 import { invoiceHtml } from '../../models/admin/billing.js'
-import { downloadReceipt, sendReceiptOnWhatsApp } from './whatsappReceipt.js'
+import { downloadReceipt, useReceiptSender } from './useReceiptSender.js'
 import { formatMoney } from '../../models/admin/stationSession.js'
 import { confirmDialog, notify } from '../../models/admin/dialogs.js'
 import { downloadText, printHtml } from '../../models/admin/browserExport.js'
@@ -25,6 +25,7 @@ export function useRevenueReportController({ monthly = false } = {}) {
   const [sortDir, setSortDir] = useState('desc')
   const [selected, setSelected] = useState(() => new Set())
   const [viewing, setViewing] = useState(null) // invoice in the popup
+  const receipt = useReceiptSender()
   const [edit, setEdit] = useState(null) // { inv, form: { name, phone, mode }, errors, saving, error }
   const seq = useRef(0)
 
@@ -135,10 +136,11 @@ export function useRevenueReportController({ monthly = false } = {}) {
     toggleSort: () => setSortDir((d) => (d === 'desc' ? 'asc' : 'desc')),
     toggle,
     toggleAll: () => setSelected(allSelected ? new Set() : new Set(rows.map((i) => i.id))),
-    view: setViewing,
-    closeView: () => setViewing(null),
+    view: (inv) => { receipt.reset(); setViewing(inv) },
+    closeView: () => { receipt.reset(); setViewing(null) },
     print: () => printHtml(invoiceHtml(viewing), 'print the invoice'),
-    whatsapp: () => sendReceiptOnWhatsApp(viewing),
+    receipt,
+    whatsapp: () => receipt.prepare(viewing),
     downloadImage: () => downloadReceipt(viewing),
     remove,
     removeSelected,

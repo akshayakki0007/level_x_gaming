@@ -8,6 +8,7 @@ import { cleanPhone } from '../../models/admin/customers.js'
 import { formatClock, formatMoney } from '../../models/admin/stationSession.js'
 import { AdminIcon } from './AdminIcon.jsx'
 import { InvoicePaper } from './InvoicePaper.jsx'
+import { ReceiptSendBar } from './ReceiptSendBar.jsx'
 import { Modal } from './Modal.jsx'
 
 const I = {
@@ -41,13 +42,14 @@ function InvoiceView({ r }) {
       <div className="iv-bar">
         <p className="adm-muted">Paid by {paymentLabel(inv.payment_mode)}</p>
         <div className="iv-tools">
-          <button type="button" className="iv-wa" onClick={r.whatsapp} title={inv.customer_phone ? `Copies the receipt image and opens WhatsApp for ${inv.customer_phone}: press Ctrl+V there, then Send` : 'Copies the receipt image and opens WhatsApp; pick the contact, press Ctrl+V, then Send'}>
+          <button type="button" className="iv-wa" onClick={r.whatsapp} disabled={r.receipt.status === 'copying'} title="Copies the receipt image, then you open WhatsApp and paste it">
             <AdminIcon d={I.chat} size={16} /> WhatsApp
           </button>
           <button type="button" className="iv-icon" title="Print" aria-label="Print invoice" onClick={r.print}><AdminIcon d={I.print} size={18} /></button>
           <button type="button" className="iv-icon" title="Download receipt image" aria-label="Download receipt image" onClick={r.downloadImage}><AdminIcon d={I.image} size={18} /></button>
         </div>
       </div>
+      <ReceiptSendBar s={r.receipt} />
       <div className="iv-body"><InvoicePaper inv={inv} /></div>
     </Modal>
   )

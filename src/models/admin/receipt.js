@@ -1,7 +1,7 @@
 // Model (pure): the receipt sent on WhatsApp — what the designed image shows, and the short message that goes with it.
 import { ADDRESS, INSTAGRAM_HANDLE, PHONE } from '../site.js'
 import { formatClock, formatMoney, formatSignedMoney } from './stationSession.js'
-import { adjustmentLabel, billedTo, paymentLabel, timeRange } from './billing.js'
+import { adjustmentLabel, billedTo, invoiceText, paymentLabel, timeRange, whatsappUrl } from './billing.js'
 
 /** Everything the receipt image prints, as text, in order. */
 export function receiptModel(inv) {
@@ -32,7 +32,12 @@ export function receiptMessage(inv) {
     `Hi${inv.customer_name ? ` ${inv.customer_name}` : ''}, thanks for playing with us!`,
     `Invoice ${inv.number} · Total *${formatMoney(inv.total)}*${paid}`,
     '',
-    `📍 ${ADDRESS}`,
-    `📸 Instagram: ${INSTAGRAM_HANDLE}`,
+    ...SHOP_LINES,
   ].join('\n')
 }
+
+const SHOP_LINES = [`📍 ${ADDRESS}`, `📸 Instagram: ${INSTAGRAM_HANDLE}`]
+
+/** The chat "Open WhatsApp" goes to: the short message if the image was copied, else the whole receipt as text. */
+export const receiptChatUrl = (inv, copied) =>
+  whatsappUrl(inv.customer_phone, copied ? receiptMessage(inv) : [invoiceText(inv), '', ...SHOP_LINES].join('\n'))

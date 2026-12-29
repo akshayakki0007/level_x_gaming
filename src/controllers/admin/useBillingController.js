@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import {
   adjustmentError, billTotals, emptyAdjustment, invoiceHtml, toAdjustmentPayload,
 } from '../../models/admin/billing.js'
-import { downloadReceipt, sendReceiptOnWhatsApp } from './whatsappReceipt.js'
+import { downloadReceipt, useReceiptSender } from './useReceiptSender.js'
 import {
   continueSession, discardSession, editPlayAmount, listBilling, payInvoice, previewInvoice,
 } from '../../models/admin/billingModel.js'
@@ -95,17 +95,21 @@ export function useBillingController({ onStationsChanged, refreshKey }) {
     else reload()
   }
 
+  const receipt = useReceiptSender()
+
   async function markPaid() {
     if (!invoice || invoice.saving) return
     if (!invoice.mode) return setInvoice((i) => ({ ...i, tried: true, error: 'Choose a payment mode.' }))
     setInvoice((i) => ({ ...i, saving: true, error: '' }))
-    const payment = payInvoice({ ...invoice.request, payment_mode: invoice.mode })
-    // With a customer number, WhatsApp opens by itself once paid, with the receipt image ready to paste.
-    // Started here, inside the click, so the browser allows the new tab and the copy.
-    if (invoice.data.customer_phone) sendReceiptOnWhatsApp(payment.then((r) => r.invoice)).catch(() => {})
     try {
-      await payment
-      setInvoice(null) // paid: close the popup (the invoice is in Reports → Daily Revenue)
+      const { invoice: paid } = await payInvoice({ ...invoice.request, payment_mode: invoice.mode })
+      if (paid.customer_phone) {
+        // Keep the popup open on the paid bill: the receipt image is copied now, then "Open WhatsApp".
+        setInvoice((i) => ({ ...i, data: paid, paid: true, saving: false }))
+        receipt.prepare(paid)
+      } else {
+        setInvoice(null) // paid: close the popup (the invoice is in Reports → Daily Revenue)
+      }
       setSelected(new Set())
       setAdj(emptyAdjustment())
       setPhone('')
@@ -156,10 +160,11 @@ export function useBillingController({ onStationsChanged, refreshKey }) {
     },
 
     invoice,
-    closeInvoice: () => setInvoice((i) => (i?.saving ? i : null)),
+    closeInvoice: () => setInvoice((i) => { if (i?.saving) return i; receipt.reset(); return null }),
     setPaymentMode: (mode) => setInvoice((i) => ({ ...i, mode, error: '' })),
     markPaid, print,
-    whatsapp: () => sendReceiptOnWhatsApp(invoice.data),
+    receipt,
+    whatsapp: () => receipt.prepare(invoice.data),
     downloadImage: () => downloadReceipt(invoice.data),
   }
 }

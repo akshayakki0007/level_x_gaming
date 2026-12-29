@@ -642,8 +642,13 @@ select option { background: var(--card); }
 .iv-wa { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; font: 600 14px/1 var(--body); color: #15803d; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; cursor: pointer; }
 .iv-wa:hover { background: #dcfce7; }
 .iv-error { margin: 12px 20px 0; }
-.iv-hint { margin: 10px 20px 0; font-size: 12px; color: var(--muted); }
-.iv-hint kbd { padding: 1px 5px; font: 600 11px/1.4 var(--body); border: 1px solid var(--line-2); border-radius: 4px; background: rgba(255, 255, 255, .06); }
+.iv-paid { margin: 0; font-weight: 700; color: #4ade80; }
+.rs-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 12px 20px 0; padding: 10px 14px; font-size: 13px; color: var(--text); border: 1px solid var(--line-2); border-radius: 10px; background: rgba(255, 255, 255, .04); }
+.rs-bar.is-ok { border-color: rgba(74, 222, 128, .45); background: rgba(74, 222, 128, .08); }
+.rs-bar.is-warn { border-color: rgba(251, 191, 36, .45); background: rgba(251, 191, 36, .08); }
+.rs-bar p { flex: 1 1 260px; margin: 0; }
+.rs-bar kbd { padding: 1px 5px; font: 600 11px/1.4 var(--body); border: 1px solid var(--line-2); border-radius: 4px; background: rgba(255, 255, 255, .06); }
+.rs-bar-actions { display: flex; gap: 8px; }
 .iv-body { padding: 20px; max-height: 60vh; overflow-y: auto; background: rgba(0, 0, 0, .15); }
 .iv-paper { position: relative; padding: 20px 24px; background: var(--card-2); border-radius: 16px; }
 .iv-head { display: flex; align-items: center; gap: 12px; }

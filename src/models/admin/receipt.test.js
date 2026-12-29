@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { receiptMessage, receiptModel } from './receipt.js'
+import { receiptChatUrl, receiptMessage, receiptModel } from './receipt.js'
 
 const paid = {
   number: 'INV-20261229-0003', shop_name: 'LEVEL X Esport Arena', date: '29/12/2026', time: '18:40',
@@ -43,4 +43,12 @@ test('short WhatsApp message to go with the pasted receipt image', () => {
     '📸 Instagram: @levelx.nashik',
   ].join('\n'))
   assert.ok(receiptMessage({ ...paid, customer_name: null }).includes('\nHi, thanks for playing with us!\n'))
+})
+
+test('Open WhatsApp: short message when the image was copied, the full text receipt when it was not', () => {
+  const copied = decodeURIComponent(receiptChatUrl(paid, true))
+  assert.ok(copied.startsWith('https://wa.me/919876543210?text=*LEVEL X Esport Arena*\nHi Ravi'))
+  const text = decodeURIComponent(receiptChatUrl(paid, false))
+  assert.ok(text.includes('Base (2P) × 2 units (60 min): ₹300.00'))
+  assert.ok(text.includes('Instagram: @levelx.nashik'))
 })

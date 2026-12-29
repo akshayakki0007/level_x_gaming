@@ -1,12 +1,13 @@
 // View: Dashboard Billing panel (right side) and the invoice popup.
 import { formatClock, formatMoney } from '../../models/admin/stationSession.js'
 import {
-  adjustmentSummary, itemSummary, PAYMENT_MODES, timeRange,
+  adjustmentSummary, itemSummary, PAYMENT_MODES, paymentLabel, timeRange,
 } from '../../models/admin/billing.js'
 import { creditLabel, formatShortDate } from '../../models/admin/customers.js'
 import { AdminIcon } from './AdminIcon.jsx'
 import { Modal } from './Modal.jsx'
 import { InvoicePaper } from './InvoicePaper.jsx'
+import { ReceiptSendBar } from './ReceiptSendBar.jsx'
 
 const I = {
   eye: 'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
@@ -157,29 +158,36 @@ function InvoiceModal({ b }) {
   return (
     <Modal title="Invoice" onClose={b.closeInvoice} wide>
       <div className="iv-bar">
-        <p className="adm-muted">Review invoice</p>
+        <p className={v.paid ? 'iv-paid' : 'adm-muted'}>{v.paid ? `✓ Paid by ${paymentLabel(inv.payment_mode)}` : 'Review invoice'}</p>
         <div className="iv-tools">
           <button type="button" className="iv-icon" title="Print" aria-label="Print invoice" onClick={b.print}><AdminIcon d={I.print} size={18} /></button>
           <button type="button" className="iv-icon" title="Download receipt image" aria-label="Download receipt image" onClick={b.downloadImage}><AdminIcon d={I.image} size={18} /></button>
         </div>
       </div>
-      <div className="iv-actions">
-        <label className={`iv-mode${v.tried && !v.mode ? ' is-bad' : ''}`}>
-          <AdminIcon d={I.card} size={16} />
-          <select value={v.mode} onChange={(e) => b.setPaymentMode(e.target.value)} aria-label="Payment mode" aria-invalid={v.tried && !v.mode}>
-            <option value="">Payment Mode *</option>
-            {PAYMENT_MODES.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
-          </select>
-        </label>
-        <span className="iv-grow" />
-        <button type="button" className="iv-wa" onClick={b.whatsapp} title={inv.customer_phone ? `Copies the receipt image and opens WhatsApp for ${inv.customer_phone}` : 'Copies the receipt image and opens WhatsApp; pick the contact there'}>
-          <AdminIcon d={I.chat} size={16} /> WhatsApp
-        </button>
-        <button type="button" className="btn btn-primary btn-sm" onClick={b.markPaid} disabled={v.saving}
-          title={inv.customer_phone ? `Saves the bill, then opens WhatsApp with the receipt for ${inv.customer_phone}` : 'Saves the bill'}><AdminIcon d={I.check} size={16} /> {v.saving ? 'Saving…' : 'Mark as Paid'}</button>
-      </div>
+      {v.paid ? (
+        <div className="iv-actions">
+          <span className="iv-grow" />
+          <button type="button" className="btn btn-primary btn-sm" onClick={b.closeInvoice}><AdminIcon d={I.check} size={16} /> Done</button>
+        </div>
+      ) : (
+        <div className="iv-actions">
+          <label className={`iv-mode${v.tried && !v.mode ? ' is-bad' : ''}`}>
+            <AdminIcon d={I.card} size={16} />
+            <select value={v.mode} onChange={(e) => b.setPaymentMode(e.target.value)} aria-label="Payment mode" aria-invalid={v.tried && !v.mode}>
+              <option value="">Payment Mode *</option>
+              {PAYMENT_MODES.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+            </select>
+          </label>
+          <span className="iv-grow" />
+          <button type="button" className="iv-wa" onClick={b.whatsapp} disabled={b.receipt.status === 'copying'} title="Copies the receipt image, then you open WhatsApp and paste it">
+            <AdminIcon d={I.chat} size={16} /> WhatsApp
+          </button>
+          <button type="button" className="btn btn-primary btn-sm" onClick={b.markPaid} disabled={v.saving}
+            title={inv.customer_phone ? `Saves the bill and copies the receipt image for WhatsApp (${inv.customer_phone})` : 'Saves the bill'}><AdminIcon d={I.check} size={16} /> {v.saving ? 'Saving…' : 'Mark as Paid'}</button>
+        </div>
+      )}
       {v.error && <p className="adm-error iv-error" role="alert">{v.error}</p>}
-      {inv.customer_phone && <p className="iv-hint">After Mark as Paid, WhatsApp opens: press <kbd>Ctrl</kbd>+<kbd>V</kbd> to paste the receipt image, then Send.</p>}
+      <ReceiptSendBar s={b.receipt} />
 
       <div className="iv-body">
         <InvoicePaper inv={inv} />
