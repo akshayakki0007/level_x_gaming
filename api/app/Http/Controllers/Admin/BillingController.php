@@ -108,7 +108,9 @@ class BillingController extends Controller
                         'customer_name' => $built['customer_name'] ?? $customer?->name,
                         'paid_at' => now(),
                     ]);
-                    GameSession::whereIn('id', $sessions->pluck('id'))->update(['invoice_id' => $invoice->id]);
+                    // A number typed only at billing still counts these visits for that customer (Customer Details).
+                    GameSession::whereIn('id', $sessions->pluck('id'))->update(
+                        ['invoice_id' => $invoice->id, ...($customer ? ['customer_id' => $customer->id] : [])]);
 
                     return $invoice;
                 });

@@ -186,4 +186,15 @@ class BillingApiTest extends TestCase
         $this->postJson("/api/admin/billing/$a/continue")->assertOk();
         $this->assertSame('Tekken 8', GameSession::find($a)->game_name);
     }
+
+    public function test_a_number_typed_only_at_billing_counts_the_visit_for_that_customer(): void
+    {
+        $a = $this->played(60);
+        $this->postJson('/api/admin/invoices', ['session_ids' => [$a], 'adjustment' => ['type' => 'flat', 'value' => 0],
+            'customer_name' => 'Avdhut', 'customer_phone' => '9970729487', 'payment_mode' => 'upi'])->assertCreated();
+
+        $c = collect($this->getJson('/api/admin/customers')->json('customers'))->firstWhere('phone', '9970729487');
+        $this->assertSame([1, 150.0], [$c['visits'], (float) $c['spent']]);
+        $this->assertSame(Customer::where('phone', '9970729487')->value('id'), GameSession::find($a)->customer_id);
+    }
 }

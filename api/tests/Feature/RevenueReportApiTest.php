@@ -182,4 +182,16 @@ class RevenueReportApiTest extends TestCase
             ->assertJsonPath('invoices.0.games', [])
             ->assertJsonPath('invoices.1.games', ['GTA V']);
     }
+
+    public function test_changing_the_invoice_customer_moves_its_visits(): void
+    {
+        $inv = $this->invoice('2026-12-27 09:00', 200, 0, 'cash');
+        $this->signIn();
+        $this->putJson("/api/admin/invoices/{$inv->id}", ['customer_name' => 'Avdhut', 'customer_phone' => '9970729487', 'payment_mode' => 'cash'])->assertOk();
+        $avdhut = Customer::where('phone', '9970729487')->value('id');
+        $this->assertSame([$avdhut], GameSession::where('invoice_id', $inv->id)->pluck('customer_id')->all());
+
+        $this->putJson("/api/admin/invoices/{$inv->id}", ['customer_name' => '', 'customer_phone' => '', 'payment_mode' => 'cash'])->assertOk();
+        $this->assertSame([null], GameSession::where('invoice_id', $inv->id)->pluck('customer_id')->all());
+    }
 }

@@ -69,6 +69,8 @@ class InvoiceController extends Controller
             'customer_phone' => $phone,
             'payment_mode' => $data['payment_mode'],
         ]);
+        // The invoice's sessions count as visits for whoever it is billed to now.
+        GameSession::where('invoice_id', $invoice->id)->update(['customer_id' => $customer?->id]);
 
         return ['invoice' => $this->present($invoice)];
     }
