@@ -173,7 +173,8 @@ function InvoiceModal({ b }) {
         <button type="button" className="iv-wa" onClick={b.whatsapp} title={inv.customer_phone ? `Send to ${inv.customer_phone}` : 'Opens WhatsApp; pick the contact there'}>
           <AdminIcon d={I.chat} size={16} /> WhatsApp
         </button>
-        <button type="button" className="btn btn-primary btn-sm" onClick={b.markPaid} disabled={v.saving}><AdminIcon d={I.check} size={16} /> {v.saving ? 'Saving…' : 'Mark as Paid'}</button>
+        <button type="button" className="btn btn-primary btn-sm" onClick={b.markPaid} disabled={v.saving}
+          title={inv.customer_phone ? `Saves the bill, then opens WhatsApp with the receipt for ${inv.customer_phone}` : 'Saves the bill'}><AdminIcon d={I.check} size={16} /> {v.saving ? 'Saving…' : 'Mark as Paid'}</button>
       </div>
       {v.error && <p className="adm-error iv-error" role="alert">{v.error}</p>}
 
