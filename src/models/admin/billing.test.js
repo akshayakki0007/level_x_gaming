@@ -63,3 +63,12 @@ test('invoice text for WhatsApp and the printable page', () => {
   assert.ok(html.includes('LEVEL X &lt;Arena&gt;'))
   assert.ok(html.includes('00:25:12 played'))
 })
+
+test('the game played prints on the bill and the WhatsApp text; no game keeps the old line', () => {
+  const withGame = { ...inv, items: [{ ...inv.items[0], game: 'GTA <V>' }] }
+  assert.ok(invoiceHtml(withGame).includes('PlayStation (PS4) · GTA &lt;V&gt; · '))
+  assert.ok(invoiceText(withGame).includes('*PS4* (GTA <V> · 00:25:12 played)'))
+  assert.match(invoiceHtml(inv), /PlayStation \(PS4\) · \d\d:\d\d/)
+  assert.ok(invoiceText(inv).includes('*PS4* (00:25:12 played)'))
+  assert.ok(invoiceHtml(withGame).includes(' · 00:25:12 played'))
+})

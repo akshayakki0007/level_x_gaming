@@ -19,7 +19,7 @@ export function InvoicePaper({ inv }) {
       {inv.items.map((it) => (
         <div key={it.session_id} className="iv-item">
           <b>{it.station}</b>
-          <small>{it.type_name} · {timeRange(it.started_at, it.ended_at).replace(' - ', ' – ')} · {formatClock(it.played_seconds)} played</small>
+          <small>{[it.type_name, it.game, timeRange(it.started_at, it.ended_at).replace(' - ', ' – '), `${formatClock(it.played_seconds)} played`].filter(Boolean).join(' · ')}</small>
           {it.lines.map((l) => <div key={l.label} className="iv-row"><span>{l.label}</span><span>{formatMoney(l.amount)}</span></div>)}
         </div>
       ))}

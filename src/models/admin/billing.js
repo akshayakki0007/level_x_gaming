@@ -79,7 +79,7 @@ export function invoiceText(inv) {
   if (billedTo(inv)) out.push(`Billed to: ${billedTo(inv)}`)
   out.push('')
   for (const it of inv.items) {
-    out.push(`*${it.station}* (${formatClock(it.played_seconds)} played)`)
+    out.push(`*${it.station}* (${it.game ? `${it.game} · ` : ''}${formatClock(it.played_seconds)} played)`)
     for (const l of it.lines) out.push(`  ${l.label}: ${formatMoney(l.amount)}`)
   }
   if (inv.adjustment) out.push('', `${adjustmentLabel(inv)}: ${formatSignedMoney(inv.adjustment)}`)
@@ -96,7 +96,7 @@ export const escapeHtml = (s) => String(s ?? '').replace(/[&<>"]/g, (ch) => ({ '
 export function invoiceHtml(inv) {
   const items = inv.items.map((it) => `
     <div class="it"><b>${escapeHtml(it.station)}</b>
-      <small>${escapeHtml(it.type_name ?? '')} · ${escapeHtml(timeRange(it.started_at, it.ended_at))} · ${formatClock(it.played_seconds)} played</small>
+      <small>${escapeHtml(it.type_name ?? '')} · ${it.game ? `${escapeHtml(it.game)} · ` : ''}${escapeHtml(timeRange(it.started_at, it.ended_at))} · ${formatClock(it.played_seconds)} played</small>
       ${it.lines.map((l) => `<div class="row"><span>${escapeHtml(l.label)}</span><span>${formatMoney(l.amount)}</span></div>`).join('')}
     </div>`).join('')
   const adj = inv.adjustment

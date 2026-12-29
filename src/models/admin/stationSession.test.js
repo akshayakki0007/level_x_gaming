@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  playedSeconds, intervals, sessionCost, formatClock, formatMoney, intervalLabel, rateFor, accessoryQty, withAccessoryQty,
+  matchGames, playedSeconds, intervals, sessionCost, formatClock, formatMoney, intervalLabel, rateFor, accessoryQty, withAccessoryQty,
   remainingSeconds, stopState, formatLeft, STOP_PRESETS, WARN_SECONDS, stopAlertsDue, splitHms, joinHms,
 } from './stationSession.js'
 
@@ -121,4 +121,13 @@ test('edit timer refuses impossible times', () => {
   assert.equal(joinHms({ h: '-1', m: '00', s: '00' }), null)
   assert.equal(joinHms({ h: '1.5', m: '00', s: '00' }), null)
   assert.equal(joinHms({ h: 'ab', m: '00', s: '00' }), null)
+})
+
+test('matchGames: 2+ letters, case-insensitive, prefix matches first, at most 6', () => {
+  const names = ['Tekken 8', 'GTA V', 'Street Fighter 6', 'Ghost of Tsushima', 'NBA 2K25']
+  assert.deepEqual(matchGames(names, 'g'), [])
+  assert.deepEqual(matchGames(names, 'gh'), ['Ghost of Tsushima', 'Street Fighter 6'])
+  assert.deepEqual(matchGames([], 'cs'), [])
+  assert.equal(matchGames(Array.from({ length: 9 }, (_, i) => `Game ${i}`), 'game').length, 6)
+  assert.deepEqual(matchGames(names, 'gta v'), []) // already exactly typed: nothing to suggest
 })

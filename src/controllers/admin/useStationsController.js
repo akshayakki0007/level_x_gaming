@@ -132,6 +132,9 @@ export function useStationsController({ onFinished } = {}) {
     saveCustomer(st, fields) {
       edit(st, fields, fields)
     },
+    saveGame(st, game_name) {
+      edit(st, { game_name }, { game_name })
+    },
     setAccessoryQty(st, acc, qty) {
       const list = withAccessoryQty(st.session, acc.id, Math.max(0, qty))
       const accessories = list.map((a) => ({ ...st.type.accessories.find((x) => x.id === a.id), qty: a.qty }))

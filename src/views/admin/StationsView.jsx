@@ -2,6 +2,7 @@
 // and the Billing panel beside them.
 import { useState } from 'react'
 import { useCustomerBox } from '../../controllers/admin/useCustomerBox.js'
+import { useGameBox } from '../../controllers/admin/useGameBox.js'
 import { useBillingController } from '../../controllers/admin/useBillingController.js'
 import { useStationsController } from '../../controllers/admin/useStationsController.js'
 import {
@@ -60,6 +61,29 @@ function Accessories({ st, c }) {
         )
       })}
     </ul>
+  )
+}
+
+function GameBox({ st, c }) {
+  const g = useGameBox(st.session, st.type.games ?? [], (name) => c.saveGame(st, name))
+  return (
+    <div className="st-cust st-game">
+      <div className="st-cust-body">
+        <div className="st-cust-name">
+          <input value={g.value} maxLength={100} placeholder="Game being played (optional)" aria-label={`Game on ${st.name}`} autoComplete="off"
+            onChange={(e) => g.setValue(e.target.value)} onBlur={() => { g.blur(); g.closeSuggestions() }} />
+          {g.suggestions.length > 0 && (
+            <ul className="st-suggest" role="listbox" aria-label="Matching games">
+              {g.suggestions.map((name) => (
+                <li key={name} role="option" aria-selected="false">
+                  <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => g.pick(name)}>{name}</button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -159,6 +183,7 @@ function StationCard({ st, c }) {
         <strong>{formatMoney(cost.total)}</strong>
       </footer>
     </article>
+    {s && <GameBox key={`g${s.id}`} st={st} c={c} />}
     {s && <CustomerBox key={s.id} st={st} c={c} />}
     </div>
   )

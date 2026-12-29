@@ -114,3 +114,13 @@ export function groupByType(stations) {
   }
   return [...groups.values()]
 }
+
+/** "Game being played" suggestions: from 2 letters, names containing the text (starting with it first), at most `limit`. */
+export function matchGames(names, query, limit = 6) {
+  const q = query.trim().toLowerCase()
+  if (q.length < 2) return []
+  const hits = names.filter((n) => n.toLowerCase().includes(q))
+  if (hits.length === 1 && hits[0].toLowerCase() === q) return [] // already typed in full
+  const starts = hits.filter((n) => n.toLowerCase().startsWith(q))
+  return [...starts, ...hits.filter((n) => !starts.includes(n))].slice(0, limit)
+}
