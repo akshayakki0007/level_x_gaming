@@ -90,9 +90,6 @@ export function invoiceText(inv) {
 
 export const whatsappUrl = (phone, text) => `https://wa.me/${phone ? `91${phone}` : ''}?text=${encodeURIComponent(text)}`
 
-/** Opened by itself after Mark as Paid: the customer's chat with the paid receipt. Null without a customer number. */
-export const paidReceiptUrl = (inv) => (inv.customer_phone ? whatsappUrl(inv.customer_phone, invoiceText(inv)) : null)
-
 export const escapeHtml = (s) => String(s ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch])
 
 /** A printable page (receipt width) for the browser's print dialog. */

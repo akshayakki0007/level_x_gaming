@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { deleteInvoice, deleteInvoices, fetchRevenue, updateInvoice } from '../../models/admin/revenueReportModel.js'
 import { exportRows, filterInvoices, sortInvoices, tableHtml, validateInvoiceEdit } from '../../models/admin/revenueReport.js'
 import { periodFor, periodLabel, shiftDay, todayIso, toCsvText } from '../../models/admin/usageReport.js'
-import { invoiceHtml, invoiceText, whatsappUrl } from '../../models/admin/billing.js'
+import { invoiceHtml } from '../../models/admin/billing.js'
+import { downloadReceipt, sendReceiptOnWhatsApp } from './whatsappReceipt.js'
 import { formatMoney } from '../../models/admin/stationSession.js'
 import { confirmDialog, notify } from '../../models/admin/dialogs.js'
 import { downloadText, printHtml } from '../../models/admin/browserExport.js'
@@ -137,7 +138,8 @@ export function useRevenueReportController({ monthly = false } = {}) {
     view: setViewing,
     closeView: () => setViewing(null),
     print: () => printHtml(invoiceHtml(viewing), 'print the invoice'),
-    whatsapp: () => window.open(whatsappUrl(viewing.customer_phone, invoiceText(viewing)), '_blank', 'noopener'),
+    whatsapp: () => sendReceiptOnWhatsApp(viewing),
+    downloadImage: () => downloadReceipt(viewing),
     remove,
     removeSelected,
     openEdit,

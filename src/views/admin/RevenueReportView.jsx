@@ -26,6 +26,7 @@ const I = {
   eye: 'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
   edit: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
   trash: 'M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6',
+  image: 'M21 15l-5-5L5 21M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z',
   print: 'M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z',
   chat: 'M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z',
 }
@@ -40,10 +41,11 @@ function InvoiceView({ r }) {
       <div className="iv-bar">
         <p className="adm-muted">Paid by {paymentLabel(inv.payment_mode)}</p>
         <div className="iv-tools">
-          <button type="button" className="iv-wa" onClick={r.whatsapp} title={inv.customer_phone ? `Send to ${inv.customer_phone}` : 'Opens WhatsApp; pick the contact there'}>
+          <button type="button" className="iv-wa" onClick={r.whatsapp} title={inv.customer_phone ? `Copies the receipt image and opens WhatsApp for ${inv.customer_phone}: press Ctrl+V there, then Send` : 'Copies the receipt image and opens WhatsApp; pick the contact, press Ctrl+V, then Send'}>
             <AdminIcon d={I.chat} size={16} /> WhatsApp
           </button>
           <button type="button" className="iv-icon" title="Print" aria-label="Print invoice" onClick={r.print}><AdminIcon d={I.print} size={18} /></button>
+          <button type="button" className="iv-icon" title="Download receipt image" aria-label="Download receipt image" onClick={r.downloadImage}><AdminIcon d={I.image} size={18} /></button>
         </div>
       </div>
       <div className="iv-body"><InvoicePaper inv={inv} /></div>

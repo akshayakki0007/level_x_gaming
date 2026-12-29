@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  adjustmentAmount, adjustmentError, adjustmentSummary, billTotals, emptyAdjustment, invoiceHtml, invoiceText, itemSummary, paidReceiptUrl, toAdjustmentPayload, whatsappUrl,
+  adjustmentAmount, adjustmentError, adjustmentSummary, billTotals, emptyAdjustment, invoiceHtml, invoiceText, itemSummary, toAdjustmentPayload, whatsappUrl,
 } from './billing.js'
 
 const adj = (over) => ({ ...emptyAdjustment(), ...over })
@@ -71,11 +71,4 @@ test('the game played prints on the bill and the WhatsApp text; no game keeps th
   assert.match(invoiceHtml(inv), /PlayStation \(PS4\) · \d\d:\d\d/)
   assert.ok(invoiceText(inv).includes('*PS4* (00:25:12 played)'))
   assert.ok(invoiceHtml(withGame).includes(' · 00:25:12 played'))
-})
-
-test('after Mark as Paid, WhatsApp opens on the customer chat with the paid receipt; no number, no WhatsApp', () => {
-  const url = paidReceiptUrl(inv)
-  assert.ok(url.startsWith('https://wa.me/918793575629?text='))
-  assert.ok(decodeURIComponent(url).includes('Paid by UPI. Thank you!'))
-  assert.equal(paidReceiptUrl({ ...inv, customer_phone: null }), null)
 })

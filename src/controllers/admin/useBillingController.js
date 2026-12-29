@@ -1,8 +1,9 @@
 // Controller: Dashboard Billing panel — finished sessions, selection, discount, customer, invoice preview and payment.
 import { useCallback, useEffect, useState } from 'react'
 import {
-  adjustmentError, billTotals, emptyAdjustment, invoiceHtml, invoiceText, paidReceiptUrl, toAdjustmentPayload, whatsappUrl,
+  adjustmentError, billTotals, emptyAdjustment, invoiceHtml, toAdjustmentPayload,
 } from '../../models/admin/billing.js'
+import { downloadReceipt, sendReceiptOnWhatsApp } from './whatsappReceipt.js'
 import {
   continueSession, discardSession, editPlayAmount, listBilling, payInvoice, previewInvoice,
 } from '../../models/admin/billingModel.js'
@@ -12,16 +13,6 @@ import { confirmDialog } from '../../models/admin/dialogs.js'
 import { printHtml } from '../../models/admin/browserExport.js'
 
 const REFRESH_MS = 30000
-
-/** An empty tab to send to WhatsApp once the bill is saved; null if the browser blocked it. */
-function openBlankTab() {
-  const tab = window.open('', '_blank')
-  if (!tab) return null
-  tab.opener = null
-  tab.document.title = 'Opening WhatsApp…'
-  tab.document.body.textContent = 'Opening WhatsApp…'
-  return tab
-}
 
 export function useBillingController({ onStationsChanged, refreshKey }) {
   const [sessions, setSessions] = useState([])
@@ -108,14 +99,12 @@ export function useBillingController({ onStationsChanged, refreshKey }) {
     if (!invoice || invoice.saving) return
     if (!invoice.mode) return setInvoice((i) => ({ ...i, tried: true, error: 'Choose a payment mode.' }))
     setInvoice((i) => ({ ...i, saving: true, error: '' }))
-    // WhatsApp with the receipt opens by itself once paid. The tab opens now, on the click,
-    // or the browser's popup blocker would stop it after the wait.
-    const wa = invoice.data.customer_phone ? openBlankTab() : null
+    const payment = payInvoice({ ...invoice.request, payment_mode: invoice.mode })
+    // With a customer number, WhatsApp opens by itself once paid, with the receipt image ready to paste.
+    // Started here, inside the click, so the browser allows the new tab and the copy.
+    if (invoice.data.customer_phone) sendReceiptOnWhatsApp(payment.then((r) => r.invoice)).catch(() => {})
     try {
-      const { invoice: paid } = await payInvoice({ ...invoice.request, payment_mode: invoice.mode })
-      const url = paidReceiptUrl(paid)
-      if (wa && url) wa.location.href = url
-      else wa?.close()
+      await payment
       setInvoice(null) // paid: close the popup (the invoice is in Reports → Daily Revenue)
       setSelected(new Set())
       setAdj(emptyAdjustment())
@@ -123,7 +112,6 @@ export function useBillingController({ onStationsChanged, refreshKey }) {
       setName('')
       reload()
     } catch (e) {
-      wa?.close()
       setInvoice((i) => ({ ...i, saving: false, error: e.message }))
       reload()
     }
@@ -171,6 +159,7 @@ export function useBillingController({ onStationsChanged, refreshKey }) {
     closeInvoice: () => setInvoice((i) => (i?.saving ? i : null)),
     setPaymentMode: (mode) => setInvoice((i) => ({ ...i, mode, error: '' })),
     markPaid, print,
-    whatsapp: () => window.open(whatsappUrl(invoice.data.customer_phone, invoiceText(invoice.data)), '_blank', 'noopener'),
+    whatsapp: () => sendReceiptOnWhatsApp(invoice.data),
+    downloadImage: () => downloadReceipt(invoice.data),
   }
 }
