@@ -23,6 +23,7 @@ const I = {
   search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35',
   arrowDown: 'M12 5v14M19 12l-7 7-7-7',
   arrowUp: 'M12 19V5M5 12l7-7 7 7',
+  eye: 'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
   edit: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
   trash: 'M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6',
   print: 'M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z',
@@ -187,6 +188,7 @@ export function RevenueReportView({ monthly = false }) {
                     <td><span className={`rv-pay is-${paymentGroup(inv.payment_mode).toLowerCase()}`} title={paymentLabel(inv.payment_mode)}>{paymentGroup(inv.payment_mode)}</span></td>
                     <td className="is-num">
                       <div className="cu-actions">
+                        <button type="button" title="Preview invoice" aria-label={`Preview ${inv.number}`} onClick={() => r.view(inv)}><AdminIcon d={I.eye} size={16} /></button>
                         <button type="button" title="Edit customer or payment mode" aria-label={`Edit ${inv.number}`} onClick={() => r.openEdit(inv)}><AdminIcon d={I.edit} size={16} /></button>
                         <button type="button" className="is-danger" title="Delete invoice" aria-label={`Delete ${inv.number}`} onClick={() => r.remove(inv)}><AdminIcon d={I.trash} size={16} /></button>
                       </div>
