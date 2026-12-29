@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { deleteInvoice, deleteInvoices, fetchRevenue, updateInvoice } from '../../models/admin/revenueReportModel.js'
 import { exportRows, filterInvoices, sortInvoices, tableHtml, validateInvoiceEdit } from '../../models/admin/revenueReport.js'
 import { periodFor, periodLabel, shiftDay, todayIso, toCsvText } from '../../models/admin/usageReport.js'
-import { invoiceHtml, invoiceText, whatsappUrl } from '../../models/admin/billing.js'
+import { invoiceHtml } from '../../models/admin/billing.js'
+import { sendInvoicePdf } from './invoicePdfSender.js'
 import { formatMoney } from '../../models/admin/stationSession.js'
 import { confirmDialog, notify } from '../../models/admin/dialogs.js'
 import { downloadText, printHtml } from '../../models/admin/browserExport.js'
@@ -24,6 +25,7 @@ export function useRevenueReportController({ monthly = false } = {}) {
   const [sortDir, setSortDir] = useState('desc')
   const [selected, setSelected] = useState(() => new Set())
   const [viewing, setViewing] = useState(null) // invoice in the popup
+  const [pdfSend, setPdfSend] = useState(null) // null | 'making' | 'shared' | 'downloaded' | 'error' — WhatsApp PDF in the popup
   const [edit, setEdit] = useState(null) // { inv, form: { name, phone, mode }, errors, saving, error }
   const seq = useRef(0)
 
@@ -134,10 +136,20 @@ export function useRevenueReportController({ monthly = false } = {}) {
     toggleSort: () => setSortDir((d) => (d === 'desc' ? 'asc' : 'desc')),
     toggle,
     toggleAll: () => setSelected(allSelected ? new Set() : new Set(rows.map((i) => i.id))),
-    view: setViewing,
-    closeView: () => setViewing(null),
+    view: (inv) => { setPdfSend(null); setViewing(inv) },
+    closeView: () => { setPdfSend(null); setViewing(null) },
+    pdfSend,
     print: () => printHtml(invoiceHtml(viewing), 'print the invoice'),
-    whatsapp: () => window.open(whatsappUrl(viewing.customer_phone, invoiceText(viewing)), '_blank', 'noopener'),
+    async whatsapp() {
+      if (pdfSend === 'making') return
+      setPdfSend('making')
+      try {
+        const result = await sendInvoicePdf(viewing)
+        setPdfSend(result === 'cancelled' ? null : result)
+      } catch {
+        setPdfSend('error')
+      }
+    },
     remove,
     removeSelected,
     openEdit,

@@ -40,12 +40,18 @@ function InvoiceView({ r }) {
       <div className="iv-bar">
         <p className="adm-muted">Paid by {paymentLabel(inv.payment_mode)}</p>
         <div className="iv-tools">
-          <button type="button" className="iv-wa" onClick={r.whatsapp} title={inv.customer_phone ? `Send to ${inv.customer_phone}` : 'Opens WhatsApp; pick the contact there'}>
-            <AdminIcon d={I.chat} size={16} /> WhatsApp
+          <button type="button" className="iv-wa" onClick={r.whatsapp} disabled={r.pdfSend === 'making'}
+            title={inv.customer_phone ? `Send the invoice PDF to ${inv.customer_phone} on WhatsApp` : 'Send the invoice PDF on WhatsApp; pick the contact there'}>
+            <AdminIcon d={I.chat} size={16} /> {r.pdfSend === 'making' ? 'Preparing PDF…' : 'WhatsApp'}
           </button>
           <button type="button" className="iv-icon" title="Print" aria-label="Print invoice" onClick={r.print}><AdminIcon d={I.print} size={18} /></button>
         </div>
       </div>
+      {r.pdfSend === 'downloaded' && (
+        <p className="pdf-note" role="status"><b>{inv.number}.pdf downloaded.</b> In the WhatsApp chat that opened, drag the file in (or use the paperclip), then Send.</p>
+      )}
+      {r.pdfSend === 'shared' && <p className="pdf-note is-ok" role="status">✓ Invoice PDF shared.</p>}
+      {r.pdfSend === 'error' && <p className="adm-error iv-error" role="alert">Couldn’t make the PDF. Try again, or use Print → Save as PDF.</p>}
       <div className="iv-body"><InvoicePaper inv={inv} /></div>
     </Modal>
   )

@@ -642,6 +642,8 @@ select option { background: var(--card); }
 .iv-wa { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; font: 600 14px/1 var(--body); color: #15803d; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; cursor: pointer; }
 .iv-wa:hover { background: #dcfce7; }
 .iv-error { margin: 12px 20px 0; }
+.pdf-note { margin: 12px 20px 0; padding: 10px 14px; font-size: 13px; border: 1px solid rgba(251, 191, 36, .45); border-radius: 10px; background: rgba(251, 191, 36, .08); }
+.pdf-note.is-ok { border-color: rgba(74, 222, 128, .45); background: rgba(74, 222, 128, .08); }
 .iv-body { padding: 20px; max-height: 60vh; overflow-y: auto; background: rgba(0, 0, 0, .15); }
 .iv-paper { position: relative; padding: 20px 24px; background: var(--card-2); border-radius: 16px; }
 .iv-head { display: flex; align-items: center; gap: 12px; }
