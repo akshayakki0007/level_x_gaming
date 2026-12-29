@@ -11,7 +11,7 @@ use Illuminate\Support\Carbon;
 class GameSession extends Model
 {
     protected $fillable = [
-        'resource_id', 'game_type_id', 'customer_id', 'invoice_id', 'intervals', 'play_amount', 'accessories_amount', 'customer_name', 'customer_phone', 'note', 'played_seconds', 'status', 'players', 'interval_min', 'rate', 'is_happy_hour',
+        'resource_id', 'game_type_id', 'customer_id', 'invoice_id', 'intervals', 'play_amount', 'accessories_amount', 'customer_name', 'customer_phone', 'note', 'game_name', 'played_seconds', 'status', 'players', 'interval_min', 'rate', 'is_happy_hour',
         'accessories', 'started_at', 'paused_at', 'paused_seconds', 'stop_after_min', 'ended_at', 'amount',
     ];
 

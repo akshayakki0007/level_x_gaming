@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Game;
 use App\Models\GameSession;
 use App\Models\GameType;
 use App\Models\Resource;
@@ -381,5 +382,26 @@ class StationApiTest extends TestCase
         $this->getJson('/api/admin/stations')->assertOk()
             ->assertJsonPath('stations.0.session.status', 'running')
             ->assertJsonPath('stations.0.session.stop_after_min', null);
+    }
+
+    public function test_game_name_is_saved_trimmed_replaced_and_cleared(): void
+    {
+        $this->signIn();
+        $id = $this->start($this->station())->json('station.session.id');
+        $this->patchJson("/api/admin/sessions/$id", ['game_name' => '  GTA V '])->assertOk()->assertJsonPath('station.session.game_name', 'GTA V');
+        $this->patchJson("/api/admin/sessions/$id", ['game_name' => 'Tekken 8'])->assertJsonPath('station.session.game_name', 'Tekken 8');
+        $this->patchJson("/api/admin/sessions/$id", ['game_name' => ''])->assertJsonPath('station.session.game_name', null);
+        $this->patchJson("/api/admin/sessions/$id", ['game_name' => str_repeat('x', 101)])->assertStatus(422)->assertJsonValidationErrors('game_name');
+    }
+
+    public function test_stations_list_their_types_games_including_hidden_ones(): void
+    {
+        $this->signIn();
+        $this->station();
+        Game::where('game_type_id', $this->type('ps5')->id)->update(['is_visible' => false]); // hidden on the website, still suggested
+        $games = $this->getJson('/api/admin/stations')->json('stations.0.type.games');
+        $this->assertContains('GTA V', $games);
+        $this->assertNotContains('Gran Turismo 7', $games); // a steering-wheel game
+        $this->assertSame($games, collect($games)->sort()->values()->all());
     }
 }

@@ -76,6 +76,7 @@ class StationController extends Controller
             'customer_name' => ['sometimes', 'nullable', 'string', 'max:100'],
             'customer_phone' => ['sometimes', 'nullable', 'regex:/^\d{10}$/'],
             'note' => ['sometimes', 'nullable', 'string', 'max:500'],
+            'game_name' => ['sometimes', 'nullable', 'string', 'max:100'],
             'stop_after_min' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:1440'],
             'elapsed_seconds' => ['sometimes', 'integer', 'min:0', 'max:86400'],
         ], [
@@ -96,7 +97,7 @@ class StationController extends Controller
                 return ['id' => $acc->id, 'name' => $acc->name, 'billing' => $acc->billing, 'price' => (float) $acc->price, 'qty' => (int) $a['qty']];
             })->values()->all();
         }
-        foreach (['customer_name', 'customer_phone', 'note'] as $field) {
+        foreach (['customer_name', 'customer_phone', 'note', 'game_name'] as $field) {
             if (array_key_exists($field, $data)) {
                 $session->{$field} = trim((string) $data[$field]) ?: null;
             }
@@ -214,7 +215,8 @@ class StationController extends Controller
 
     private function typeRelations(): array
     {
-        return ['rates', 'happyHour', 'happyHourRates', 'accessories' => fn ($q) => $q->orderBy('sort_order')->orderBy('id')];
+        return ['rates', 'happyHour', 'happyHourRates', 'accessories' => fn ($q) => $q->orderBy('sort_order')->orderBy('id'),
+            'games' => fn ($q) => $q->orderBy('name')];
     }
 
     private function station(Resource $resource): array
@@ -245,6 +247,8 @@ class StationController extends Controller
                 'accessories' => $t->accessories->map(fn ($a) => [
                     'id' => $a->id, 'name' => $a->name, 'billing' => $a->billing, 'price' => (float) $a->price,
                 ])->values(),
+                // Suggestions for the "Game being played" box; hidden games too (staff only).
+                'games' => $t->games->pluck('name')->values(),
             ],
             'session' => $session ? $this->presentSession($session) : null,
         ];
@@ -265,6 +269,7 @@ class StationController extends Controller
             'customer_name' => $s->customer_name,
             'customer_phone' => $s->customer_phone,
             'note' => $s->note,
+            'game_name' => $s->game_name,
             'accessories' => $s->accessories ?? [],
             'started_at' => $iso($s->started_at),
             'paused_at' => $iso($s->paused_at),

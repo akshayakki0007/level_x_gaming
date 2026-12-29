@@ -28,6 +28,12 @@ class GameType extends Model
         return $this->hasMany(GameTypeAccessory::class);
     }
 
+    /** Game List: the games installed for this type. */
+    public function games(): HasMany
+    {
+        return $this->hasMany(Game::class);
+    }
+
     public function happyHour(): HasOne
     {
         return $this->hasOne(GameTypeHappyHour::class);
