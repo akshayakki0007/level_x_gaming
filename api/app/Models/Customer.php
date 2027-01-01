@@ -23,6 +23,11 @@ class Customer extends Model
         return $this->hasMany(Invoice::class);
     }
 
+    public function winbackOffers(): HasMany
+    {
+        return $this->hasMany(WinbackOffer::class);
+    }
+
     /** Loads what credits() needs, for lists. */
     public function scopeWithCredits(Builder $q): Builder
     {

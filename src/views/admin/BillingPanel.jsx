@@ -60,6 +60,7 @@ function CustomerLookup({ b }) {
           <div><dt>Credit limit</dt><dd>{creditLabel(c, l.defaultCredit)}</dd></div>
         </dl>
         {l.rules && <Credits b={b} c={c} rules={l.rules} />}
+        {c.winback_offer && <small className="bl-credits bl-winback">Win Back offer: +{c.winback_offer.bonus_credits} bonus credits when this bill is paid.</small>}
       </div>
     )
   }

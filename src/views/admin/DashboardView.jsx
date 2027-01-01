@@ -13,6 +13,7 @@ import { GameListView } from './GameListView.jsx'
 import { RateCardView } from './RateCardView.jsx'
 import { ResourcesView } from './ResourcesView.jsx'
 import { StationsView } from './StationsView.jsx'
+import { WinbackView } from './WinbackView.jsx'
 
 const EXTERNAL = 'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3'
 const BURGER = 'M3 6h18M3 12h18M3 18h18'
@@ -68,6 +69,7 @@ function NavGroup({ group, d }) {
 const PAGES = {
   dashboard: (d) => <StationsView onOpenResources={() => d.select('resources')} />,
   customers: () => <CustomersView />,
+  winback: () => <WinbackView />,
   'rate-card': (d) => <RateCardView onOpenResources={() => d.select('resources')} />,
   resources: (d) => <ResourcesView onOpenRateCard={() => d.select('rate-card')} />,
   snacks: () => <SnacksView />,

@@ -32,6 +32,7 @@ class CustomerController extends Controller
 
         $customers = Customer::query()
             ->withCredits()
+            ->with(['winbackOffers' => fn ($q) => $q->open()->latest('sent_at')])
             ->withCount(['sessions as visits' => fn ($q) => $q->where('status', 'done')])
             ->withSum(['sessions as played_seconds' => fn ($q) => $q->where('status', 'done')], 'played_seconds')
             ->withSum(['sessions as spent' => fn ($q) => $q->where('status', 'done')], 'amount')
@@ -143,6 +144,8 @@ class CustomerController extends Controller
             'credits' => $c->credits(),
             'played_seconds' => (int) ($c->played_seconds ?? 0),
             'spent' => round((float) ($c->spent ?? 0), 2),
+            // Win Back offer waiting to be used (Billing shows it); only loaded for the list.
+            'winback_offer' => $c->relationLoaded('winbackOffers') ? $c->winbackOffers->first()?->present() : null,
         ];
     }
 }

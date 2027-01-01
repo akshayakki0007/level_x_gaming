@@ -13,11 +13,13 @@ const ICONS = {
   clock: 'M12 6v6l4 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z',
   calendar: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
   chart: 'M3 21h18M6 17V10M11 17V4M16 17v-5M21 17V8',
+  comeback: 'M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11',
 }
 
 export const ADMIN_MENU = [
   { key: 'dashboard', label: 'Dashboard', icon: ICONS.home },
   { key: 'customers', label: 'Customer Details', icon: ICONS.users },
+  { key: 'winback', label: 'Win Back', icon: ICONS.comeback },
   {
     key: 'shop-setup', label: 'Shop Setup', icon: ICONS.shop,
     children: [

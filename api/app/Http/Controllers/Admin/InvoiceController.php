@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\GameSession;
 use App\Models\Invoice;
 use App\Services\CustomerDirectory;
+use App\Services\Winback;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
@@ -71,6 +72,9 @@ class InvoiceController extends Controller
             ]);
         }
         $customer = CustomerDirectory::forPhone($phone, $name);
+        if ($invoice->customer_id !== $customer?->id) {
+            Winback::unclaim([$invoice->id]); // the bonus was for the old customer's visit
+        }
 
         $invoice->update([
             'customer_id' => $customer?->id,
@@ -98,11 +102,12 @@ class InvoiceController extends Controller
         return ['deleted' => $this->remove($data['ids'])];
     }
 
-    /** Delete the invoices; their sessions wait on the Billing panel again. */
+    /** Delete the invoices; their sessions wait on the Billing panel again, and any win-back bonus they earned is removed. */
     private function remove(array $ids): int
     {
         return DB::transaction(function () use ($ids) {
             GameSession::whereIn('invoice_id', $ids)->update(['invoice_id' => null]);
+            Winback::unclaim($ids); // a win-back bonus from a deleted bill is taken back
 
             return Invoice::whereIn('id', $ids)->delete();
         });

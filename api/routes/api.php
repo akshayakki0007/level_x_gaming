@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\ResourceController;
 use App\Http\Controllers\Admin\SnackController;
 use App\Http\Controllers\Admin\StationController;
 use App\Http\Controllers\Admin\UsageReportController;
+use App\Http\Controllers\Admin\WinbackController;
 use App\Http\Controllers\GameListController;
 use App\Http\Controllers\LiveController;
 use Illuminate\Support\Facades\Route;
@@ -84,6 +85,11 @@ Route::prefix('admin')->group(function () {
         Route::put('/customers/{customer}', [CustomerController::class, 'update']);
         Route::delete('/customers/{customer}', [CustomerController::class, 'destroy']);
         Route::get('/customers/{customer}/sessions', [CustomerController::class, 'sessions']);
+
+        // Win Back: WhatsApp offers to customers who stopped coming.
+        Route::get('/winback', [WinbackController::class, 'index']);
+        Route::put('/winback/settings', [WinbackController::class, 'updateSettings']);
+        Route::post('/winback/{customer}/offers', [WinbackController::class, 'send']);
 
         // Live Session View: station QR codes.
         Route::get('/live-view', [LiveViewController::class, 'index']);

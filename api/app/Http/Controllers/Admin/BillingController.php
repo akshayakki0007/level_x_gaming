@@ -10,6 +10,7 @@ use App\Models\Resource;
 use App\Services\CustomerDirectory;
 use App\Services\SessionPricing;
 use App\Services\VisitCredits;
+use App\Services\Winback;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -114,6 +115,7 @@ class BillingController extends Controller
                         'customer_name' => $built['customer_name'] ?? $customer?->name,
                         'paid_at' => now(),
                     ]);
+                    Winback::claim($customer, $invoice); // a win-back offer is used up: its bonus goes on their credits
                     // A number typed only at billing still counts these visits for that customer (Customer Details).
                     GameSession::whereIn('id', $sessions->pluck('id'))->update(
                         ['invoice_id' => $invoice->id, ...($customer ? ['customer_id' => $customer->id] : [])]);
