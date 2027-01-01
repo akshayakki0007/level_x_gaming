@@ -22,6 +22,18 @@ export const toCustomerPayload = (f) => ({
   name: f.name.trim(), phone: f.phone.trim(), credit_limit: f.credit.trim() === '' ? null : Number(f.credit),
 })
 
+/**
+ * Credits typed in the Add credits box: a whole number, negative to remove some.
+ * @returns {{ value: number|null, error: string }} value is null while it can't be saved.
+ */
+export function parseCredits(text, balance) {
+  const t = text.trim()
+  const n = Number(t)
+  if (!/^[-+]?\d+$/.test(t) || n === 0 || Math.abs(n) > 100000) return { value: null, error: 'Enter a whole number like 50, or -20 to remove credits.' }
+  if (n < 0 && balance + n < 0) return { value: null, error: `You can’t remove more than they have (${balance}).` }
+  return { value: n, error: '' }
+}
+
 /** Keep digits only, at most 10. */
 export const cleanPhone = (v) => v.replace(/\D/g, '').slice(0, 10)
 

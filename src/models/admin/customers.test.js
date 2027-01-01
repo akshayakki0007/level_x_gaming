@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  validateCustomer, toCustomerPayload, cleanPhone, filterCustomers, creditLabel, sortCustomers, exportRows, toCsv, toForm,
+  validateCustomer, toCustomerPayload, cleanPhone, parseCredits, filterCustomers, creditLabel, sortCustomers, exportRows, toCsv, toForm,
 } from './customers.js'
 
 const ravi = { id: 1, name: 'Ravi', phone: '9876543210', credit_limit: null, created_at: '2026-12-27T10:00:00Z', visits: 2, credits: 20, played_seconds: 3600, spent: 300 }
@@ -15,6 +15,13 @@ test('customer form checks', () => {
   assert.equal(toCustomerPayload({ name: 'R', phone: '9876543210', credit: '250.5' }).credit_limit, 250.5)
   assert.deepEqual(toForm(asha), { name: 'asha', phone: '9123456789', credit: '500' })
   assert.equal(cleanPhone('+91 98765-43210 99'), '9198765432')
+})
+
+test('credits typed by hand: whole numbers, never below zero', () => {
+  assert.deepEqual(parseCredits(' 50 ', 0), { value: 50, error: '' })
+  assert.equal(parseCredits('-20', 20).value, -20)
+  assert.match(parseCredits('-21', 20).error, /more than they have \(20\)/)
+  for (const bad of ['', '0', '1.5', 'abc', '-', '100001']) assert.match(parseCredits(bad, 20).error, /whole number/)
 })
 
 test('search by name or phone', () => {

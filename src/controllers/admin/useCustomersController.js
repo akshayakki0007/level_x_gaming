@@ -1,10 +1,10 @@
-// Controller: Customer Details — list, search, sort, default credit, add/edit form, delete, history and export.
+// Controller: Customer Details — list, search, sort, default credit, add/edit form, adding credits, delete, history and export.
 import { useEffect, useState } from 'react'
 import {
-  addCustomer, customerSessions, deleteCustomer, listCustomers, setDefaultCredit, updateCustomer,
+  addCustomer, adjustCredits, customerCredits, customerSessions, deleteCustomer, listCustomers, setDefaultCredit, updateCustomer,
 } from '../../models/admin/customersModel.js'
 import {
-  emptyForm, exportRows, filterCustomers, sortCustomers, toCsv, toCustomerPayload, toForm, validateCustomer,
+  emptyForm, exportRows, filterCustomers, parseCredits, sortCustomers, toCsv, toCustomerPayload, toForm, validateCustomer,
 } from '../../models/admin/customers.js'
 import { confirmDialog, notify } from '../../models/admin/dialogs.js'
 import { downloadText, printHtml } from '../../models/admin/browserExport.js'
@@ -22,6 +22,8 @@ export function useCustomersController() {
   const [sort, setSort] = useState({ key: 'name', dir: 'asc' })
   const [form, setForm] = useState(null) // { id|null, values, errors, saving, error }
   const [history, setHistory] = useState(null) // { customer, sessions|null, error }
+
+  const [credits, setCredits] = useState(null) // Add credits popup: { customer, value, note, past|null, error, saving }
 
   const apply = (data) => {
     setCustomers(data.customers)
@@ -100,6 +102,27 @@ export function useCustomersController() {
     }
   }
 
+  async function openCredits(c) {
+    setCredits({ customer: c, value: '', note: '', past: null, error: '', saving: false })
+    const past = await customerCredits(c.id).then((d) => d.adjustments, () => [])
+    setCredits((x) => x?.customer.id === c.id ? { ...x, past } : x)
+  }
+
+  async function saveCredits(e) {
+    e.preventDefault()
+    if (!credits || credits.saving) return
+    const { value, error } = parseCredits(credits.value, credits.customer.credits)
+    if (error) return setCredits((x) => ({ ...x, error }))
+    setCredits((x) => ({ ...x, saving: true, error: '' }))
+    try {
+      const { customer } = await adjustCredits(credits.customer.id, { credits: value, note: credits.note.trim() || null })
+      setCustomers((list) => list.map((c) => (c.id === customer.id ? customer : c)))
+      setCredits(null)
+    } catch (err) {
+      setCredits((x) => x && { ...x, saving: false, error: err.message })
+    }
+  }
+
   const exportExcel = () => downloadText(`customers-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(exportRows(rows, defaultCredit)))
 
   /** Opens a print-ready table; choose "Save as PDF" in the print dialog. */
@@ -119,6 +142,9 @@ export function useCustomersController() {
     closeForm: () => setForm((f) => (f?.saving ? f : null)),
     changeForm: (patch) => setForm((f) => ({ ...f, values: { ...f.values, ...patch }, errors: { ...f.errors, ...Object.fromEntries(Object.keys(patch).map((k) => [k, undefined])) }, error: '' })),
     saveForm, remove,
+    credits, openCredits, saveCredits,
+    closeCredits: () => setCredits((x) => (x?.saving ? x : null)),
+    changeCredits: (patch) => setCredits((x) => ({ ...x, ...patch, error: '' })),
     history, openHistory, closeHistory: () => setHistory(null),
     exportExcel, exportPdf,
   }

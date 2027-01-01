@@ -12,4 +12,6 @@ export const addCustomer = (body) => api('/admin/customers', { method: 'POST', b
 export const updateCustomer = (id, body) => api(`/admin/customers/${id}`, { method: 'PUT', body })
 export const deleteCustomer = (id) => api(`/admin/customers/${id}`, { method: 'DELETE' })
 export const customerSessions = (id) => api(`/admin/customers/${id}/sessions`)
+export const customerCredits = (id) => api(`/admin/customers/${id}/credits`)
+export const adjustCredits = (id, body) => api(`/admin/customers/${id}/credits`, { method: 'POST', body })
 export const setDefaultCredit = (value) => api('/admin/customers/default-credit', { method: 'PUT', body: { value } })

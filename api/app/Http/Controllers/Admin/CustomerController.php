@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\CreditAdjustment;
 use App\Models\Customer;
 use App\Models\GameSession;
 use App\Models\Setting;
@@ -12,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Customer Details: the customer list with visits, time played and money spent (from finished sessions), loyalty credits,
@@ -91,6 +93,40 @@ class CustomerController extends Controller
             'amount' => (float) $s->amount,
             'note' => $s->note,
         ])->values()];
+    }
+
+    /** Loyalty credits added or removed by hand, newest first. */
+    public function credits(Customer $customer): array
+    {
+        return ['adjustments' => $customer->creditAdjustments()->latest('id')->limit(50)->get()->map(fn (CreditAdjustment $a) => [
+            'id' => $a->id,
+            'credits' => $a->credits,
+            'note' => $a->note,
+            'created_at' => $a->created_at->toIso8601ZuluString(),
+        ])->values()];
+    }
+
+    /** Add loyalty credits by hand, or remove some (a negative number); never more than the customer has. */
+    public function adjustCredits(Request $request, Customer $customer): JsonResponse
+    {
+        $data = $request->validate([
+            'credits' => ['required', 'integer', 'between:-100000,100000', 'not_in:0'],
+            'note' => ['nullable', 'string', 'max:200'],
+        ], [
+            'credits.*' => 'Enter a whole number like 50, or -20 to remove credits.',
+        ]);
+        $customer = DB::transaction(function () use ($customer, $data) {
+            Customer::whereKey($customer->id)->lockForUpdate()->firstOrFail(); // billing locks it too while redeeming
+            $balance = $this->withStats($customer)->credits();
+            if ($data['credits'] < 0 && $balance + $data['credits'] < 0) {
+                throw ValidationException::withMessages(['credits' => "You can’t remove more than they have ($balance)."]);
+            }
+            $customer->creditAdjustments()->create(['credits' => $data['credits'], 'note' => trim($data['note'] ?? '') ?: null]);
+
+            return $this->withStats($customer);
+        });
+
+        return response()->json(['customer' => $this->present($customer)], 201);
     }
 
     /** Default credit limit for customers without their own; 0 or empty = no limit. */

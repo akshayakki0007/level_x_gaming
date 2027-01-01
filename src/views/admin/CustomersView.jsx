@@ -11,6 +11,7 @@ const I = {
   users: 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
   file: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8',
   download: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3',
+  star: 'M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8-6.2-3.2L5.8 21 7 14.2 2 9.3l6.9-1z',
   history: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2',
   edit: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
   trash: 'M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6',
@@ -56,6 +57,42 @@ function CustomerForm({ c }) {
           {e.credit && <small className="cu-err">{e.credit}</small>}
         </label>
         {f.error && <p className="adm-error" role="alert">{f.error}</p>}
+      </form>
+    </Modal>
+  )
+}
+
+function CreditsForm({ c }) {
+  const k = c.credits
+  return (
+    <Modal title={`Add credits · ${k.customer.name}`} icon={I.star} onClose={c.closeCredits}
+      footer={<>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={c.closeCredits} disabled={k.saving}>Cancel</button>
+        <button type="submit" form="cu-credits" className="btn btn-primary btn-sm" disabled={k.saving}>{k.saving ? 'Saving…' : 'Save credits'}</button>
+      </>}>
+      <form id="cu-credits" className="adm-modal-body" onSubmit={c.saveCredits} noValidate>
+        <p className="adm-muted">Current credits: <strong>{k.customer.credits}</strong></p>
+        <label className="adm-field">
+          <span>Credits to add <b className="rs-req">*</b></span>
+          <input autoFocus value={k.value} maxLength={7} autoComplete="off" placeholder="e.g. 50, or -20 to remove" aria-invalid={!!k.error} onChange={(ev) => c.changeCredits({ value: ev.target.value })} />
+          {k.error && <small className="cu-err" role="alert">{k.error}</small>}
+        </label>
+        <label className="adm-field">
+          <span>Reason <i className="adm-muted">(optional)</i></span>
+          <input value={k.note} maxLength={200} placeholder="e.g. Tournament prize" onChange={(ev) => c.changeCredits({ note: ev.target.value })} />
+        </label>
+        {k.past?.length > 0 && (
+          <div className="cu-table-wrap">
+            <table className="cu-table">
+              <thead><tr><th>Date</th><th className="is-num">Credits</th><th>Reason</th></tr></thead>
+              <tbody>
+                {k.past.map((a) => (
+                  <tr key={a.id}><td>{formatShortDate(a.created_at)}</td><td className="is-num">{a.credits > 0 ? `+${a.credits}` : a.credits}</td><td className="adm-muted">{a.note || '—'}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </form>
     </Modal>
   )
@@ -156,6 +193,7 @@ export function CustomersView() {
                     <td className="is-num"><strong>{formatMoney(x.spent)}</strong></td>
                     <td>{creditLabel(x, c.defaultCredit)}</td>
                     <td className="is-num"><div className="cu-actions">
+                      <button type="button" title="Add credits" aria-label={`Add credits to ${x.name}`} onClick={() => c.openCredits(x)}><AdminIcon d={I.star} size={16} /></button>
                       <button type="button" title="History" aria-label={`History of ${x.name}`} onClick={() => c.openHistory(x)}><AdminIcon d={I.history} size={16} /></button>
                       <button type="button" title="Edit" aria-label={`Edit ${x.name}`} onClick={() => c.openEdit(x)}><AdminIcon d={I.edit} size={16} /></button>
                       <button type="button" title="Delete" aria-label={`Delete ${x.name}`} className="is-danger" onClick={() => c.remove(x)}><AdminIcon d={I.trash} size={16} /></button>
@@ -169,6 +207,7 @@ export function CustomersView() {
       </section>
 
       {c.form && <CustomerForm c={c} />}
+      {c.credits && <CreditsForm c={c} />}
       {c.history && <History c={c} />}
     </div>
   )

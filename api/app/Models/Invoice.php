@@ -30,7 +30,9 @@ class Invoice extends Model
     public function scopeWithCreditBalance(Builder $q): Builder
     {
         return $q->addSelect(['credit_balance' => self::query()->from('invoices as earlier')
-            ->selectRaw('COALESCE(SUM(earlier.visit_credits), 0) - COALESCE(SUM(earlier.credits_redeemed), 0)')
+            ->selectRaw('COALESCE(SUM(earlier.visit_credits), 0) - COALESCE(SUM(earlier.credits_redeemed), 0)
+                + COALESCE((SELECT SUM(a.credits) FROM credit_adjustments a
+                    WHERE a.customer_id = invoices.customer_id AND a.created_at <= invoices.paid_at), 0)')
             ->whereColumn('earlier.customer_id', 'invoices.customer_id')
             ->whereColumn('earlier.id', '<=', 'invoices.id')]);
     }

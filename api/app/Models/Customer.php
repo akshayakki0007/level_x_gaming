@@ -23,6 +23,11 @@ class Customer extends Model
         return $this->hasMany(Invoice::class);
     }
 
+    public function creditAdjustments(): HasMany
+    {
+        return $this->hasMany(CreditAdjustment::class);
+    }
+
     public function winbackOffers(): HasMany
     {
         return $this->hasMany(WinbackOffer::class);
@@ -31,7 +36,8 @@ class Customer extends Model
     /** Loads what credits() needs, for lists. */
     public function scopeWithCredits(Builder $q): Builder
     {
-        return $q->withSum('invoices as credits_earned', 'visit_credits')->withSum('invoices as credits_used', 'credits_redeemed');
+        return $q->withSum('invoices as credits_earned', 'visit_credits')->withSum('invoices as credits_used', 'credits_redeemed')
+            ->withSum('creditAdjustments as credits_adjusted', 'credits');
     }
 
     /**
@@ -40,6 +46,6 @@ class Customer extends Model
      */
     public function credits(): int
     {
-        return (int) $this->credits_earned - (int) $this->credits_used;
+        return (int) $this->credits_earned + (int) $this->credits_adjusted - (int) $this->credits_used;
     }
 }

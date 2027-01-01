@@ -85,6 +85,8 @@ Route::prefix('admin')->group(function () {
         Route::put('/customers/{customer}', [CustomerController::class, 'update']);
         Route::delete('/customers/{customer}', [CustomerController::class, 'destroy']);
         Route::get('/customers/{customer}/sessions', [CustomerController::class, 'sessions']);
+        Route::get('/customers/{customer}/credits', [CustomerController::class, 'credits']);
+        Route::post('/customers/{customer}/credits', [CustomerController::class, 'adjustCredits']);
 
         // Win Back: WhatsApp offers to customers who stopped coming.
         Route::get('/winback', [WinbackController::class, 'index']);

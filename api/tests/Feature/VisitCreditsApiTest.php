@@ -200,6 +200,43 @@ class VisitCreditsApiTest extends TestCase
         $this->assertSame([[0, null], [10, 20], [10, 10]], array_map($shown, $rows));
     }
 
+    public function test_credits_can_be_added_and_removed_by_hand(): void
+    {
+        $ravi = $this->raviWith(10);
+        $url = "/api/admin/customers/{$ravi->id}/credits";
+
+        $this->postJson($url, ['credits' => 100, 'note' => ' Birthday '])->assertCreated()->assertJsonPath('customer.credits', 110);
+        $this->postJson($url, ['credits' => -20])->assertCreated()->assertJsonPath('customer.credits', 90);
+        $this->postJson($url, ['credits' => -91])->assertStatus(422)->assertJsonValidationErrors('credits');
+        foreach ([0, 1.5, 'abc', null, 100001] as $bad) {
+            $this->postJson($url, ['credits' => $bad])->assertStatus(422)->assertJsonValidationErrors('credits');
+        }
+        $this->assertSame(90, $this->credits());
+        $rows = $this->getJson($url)->assertOk()->json('adjustments');
+        $this->assertSame([[-20, null], [100, 'Birthday']], array_map(fn ($a) => [$a['credits'], $a['note']], $rows));
+
+        $this->app['auth']->forgetGuards();
+        $this->postJson($url, ['credits' => 5])->assertStatus(401);
+    }
+
+    public function test_credits_added_by_hand_can_be_redeemed_and_show_on_later_invoices_only(): void
+    {
+        $ravi = $this->raviWith(0);
+        $first = $this->pay([$this->played()]);
+        Carbon::setTestNow(now()->addMinute());
+        $this->postJson("/api/admin/customers/{$ravi->id}/credits", ['credits' => 100])->assertCreated();
+
+        $second = $this->pay([$this->played()], ['redeem_credits' => true]);
+        $this->assertSame([100, 20], [$second['credits_redeemed'], $second['credits_balance']]);
+        $this->assertSame(20, $this->credits());
+        $rows = $this->getJson('/api/admin/reports/revenue?from=2026-12-28&to=2026-12-28')->assertOk()->json('invoices');
+        $this->assertSame([20, 10], array_column($rows, 'credits_balance'));
+        $this->assertSame($first['credits_balance'], $rows[1]['credits_balance']);
+
+        $this->deleteJson("/api/admin/customers/{$ravi->id}")->assertNoContent();
+        $this->assertDatabaseCount('credit_adjustments', 0);
+    }
+
     public function test_reports_count_redeemed_credits_as_a_discount(): void
     {
         $this->raviWith(100);
