@@ -24,6 +24,7 @@ test('discount and customer labels', () => {
   assert.equal(discountText(a), '−₹20.00')
   assert.equal(discountText(b), '+₹10.00')
   assert.equal(discountText({ adjustment: 0 }), '—')
+  assert.equal(discountText({ adjustment: -20, credit_discount: 100 }), '−₹120.00')
   assert.equal(customerLabel(a), 'Ravi')
   assert.equal(customerLabel({ customer_name: null, customer_phone: '9123456789' }), '9123456789')
   assert.equal(customerLabel(b), 'Walk-in')

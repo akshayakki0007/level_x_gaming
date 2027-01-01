@@ -107,7 +107,7 @@ export function CustomersView() {
           <input type="search" placeholder="Search by name or phone..." value={c.search} onChange={(e) => c.setSearch(e.target.value)} aria-label="Search customers" />
         </label>
         <form className="cu-credit" onSubmit={(e) => { e.preventDefault(); c.saveDefaultCredit() }} title="Credit limit for customers without their own. 0 = no limit.">
-          <span>Default credit</span>
+          <span>Default credit limit</span>
           <input type="number" min="0" step="1" inputMode="decimal" value={c.creditInput} onChange={(e) => c.setCreditInput(e.target.value)} aria-label="Default credit limit" aria-invalid={!c.creditValid} />
           <button type="submit" className="btn btn-primary btn-xs" disabled={!c.creditChanged || c.creditSaving}>{c.creditSaving ? '…' : 'Set'}</button>
         </form>
@@ -137,9 +137,10 @@ export function CustomersView() {
                   <th>Phone</th>
                   <SortHead c={c} k="created_at">Reg.</SortHead>
                   <SortHead c={c} k="visits">Visits</SortHead>
+                  <SortHead c={c} k="credits">Credits</SortHead>
                   <SortHead c={c} k="played_seconds">Played</SortHead>
                   <SortHead c={c} k="spent" className="is-num">Spent</SortHead>
-                  <SortHead c={c} k="credit">Credit</SortHead>
+                  <SortHead c={c} k="credit">Credit limit</SortHead>
                   <th className="is-num">Actions</th>
                 </tr>
               </thead>
@@ -150,6 +151,7 @@ export function CustomersView() {
                     <td className="cu-phone">{x.phone}</td>
                     <td>{formatShortDate(x.created_at)}</td>
                     <td>{x.visits}</td>
+                    <td><strong>{x.credits}</strong></td>
                     <td>{formatClock(x.played_seconds)}</td>
                     <td className="is-num"><strong>{formatMoney(x.spent)}</strong></td>
                     <td>{creditLabel(x, c.defaultCredit)}</td>

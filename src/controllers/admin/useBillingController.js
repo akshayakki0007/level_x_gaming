@@ -43,7 +43,6 @@ export function useBillingController({ onStationsChanged, refreshKey }) {
   }, [reload, refreshKey])
 
   const chosen = sessions.filter((s) => selected.has(s.id))
-  const totals = billTotals(chosen, adj)
   const adjError = adjustmentError(adj)
   const phoneInvalid = phone !== '' && !PHONE_RE.test(phone)
   const [autoName, setAutoName] = useState('') // the name the lookup filled in, so a typed name is never overwritten
@@ -53,6 +52,11 @@ export function useBillingController({ onStationsChanged, refreshKey }) {
       if (name.trim() === '' || name === autoName) { setName(c.name); setAutoName(c.name) }
     },
   })
+  // Loyalty credits: offered once the customer has enough; ticked for one customer and one bill only.
+  const [redeemFor, setRedeemFor] = useState(null) // the customer's id
+  const canRedeem = !!lookup.found && !!lookup.rules && lookup.found.credits >= lookup.rules.redeem_at
+  const redeem = canRedeem && redeemFor === lookup.found.id
+  const totals = billTotals(chosen, adj, redeem ? lookup.rules : null)
   const canGenerate = chosen.length > 0 && !adjError && !phoneInvalid && !busy
 
   // Selecting a session with a customer fills empty customer boxes.
@@ -82,6 +86,7 @@ export function useBillingController({ onStationsChanged, refreshKey }) {
   const request = () => ({
     session_ids: chosen.map((s) => s.id),
     adjustment: toAdjustmentPayload(adj),
+    redeem_credits: redeem,
     customer_name: name.trim() || null,
     customer_phone: phone || null,
   })
@@ -103,6 +108,7 @@ export function useBillingController({ onStationsChanged, refreshKey }) {
       setInvoice(null) // paid: close the popup (the invoice is in Reports → Daily Revenue)
       setSelected(new Set())
       setAdj(emptyAdjustment())
+      setRedeemFor(null)
       setPhone('')
       setName('')
       reload()
@@ -119,6 +125,7 @@ export function useBillingController({ onStationsChanged, refreshKey }) {
     revenue, showRevenue, toggleRevenue: () => setShowRevenue((v) => !v),
     adj, adjError, setAdj: (patch) => setAdj((a) => ({ ...a, ...patch })),
     phone, setPhone: (v) => setPhone(cleanPhone(v)), phoneInvalid, name, setName, lookup,
+    canRedeem, redeem, setRedeem: (on) => setRedeemFor(on ? lookup.found?.id ?? null : null),
     pickCustomer: (c) => { setPhone(c.phone); setName(c.name); setAutoName(c.name) },
     busy, error, canGenerate, generate, reload,
 

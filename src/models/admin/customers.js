@@ -45,6 +45,7 @@ const SORT_VALUE = {
   name: (c) => c.name.toLowerCase(),
   created_at: (c) => c.created_at,
   visits: (c) => c.visits,
+  credits: (c) => c.credits,
   played_seconds: (c) => c.played_seconds,
   spent: (c) => c.spent,
 }
@@ -73,9 +74,10 @@ export const EXPORT_COLUMNS = [
   ['Phone', (c) => c.phone],
   ['Registered', (c) => formatShortDate(c.created_at)],
   ['Visits', (c) => c.visits],
+  ['Credits', (c) => c.credits],
   ['Played', (c) => formatClock(c.played_seconds)],
   ['Spent (₹)', (c) => c.spent.toFixed(2)],
-  ['Credit', (c, dc) => { const v = creditOf(c, dc); return v === null ? 'No limit' : v.toFixed(2) }],
+  ['Credit limit (₹)', (c, dc) => { const v = creditOf(c, dc); return v === null ? 'No limit' : v.toFixed(2) }],
 ]
 
 export function exportRows(list, defaultCredit) {

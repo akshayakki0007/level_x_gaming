@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  adjustmentAmount, adjustmentError, adjustmentSummary, billTotals, emptyAdjustment, invoiceHtml, invoiceText, itemSummary, toAdjustmentPayload, whatsappUrl,
+  adjustmentAmount, adjustmentError, adjustmentSummary, billTotals, creditLines, emptyAdjustment, invoiceHtml, invoiceText, itemSummary, reductionLines, toAdjustmentPayload, whatsappUrl,
 } from './billing.js'
 
 const adj = (over) => ({ ...emptyAdjustment(), ...over })
@@ -32,8 +32,17 @@ test('a percentage is a discount off gaming, plus accessories when ticked', () =
 
 test('bill totals for the selected sessions', () => {
   assert.deepEqual(billTotals([s1, s2], adj({ percent: true, value: '10', accessories: false })),
-    { gaming: 300, accessories: 10, subtotal: 310, adjustment: -30, total: 280 })
+    { gaming: 300, accessories: 10, subtotal: 310, adjustment: -30, credits: 0, creditDiscount: 0, total: 280 })
   assert.deepEqual(toAdjustmentPayload(adj({ percent: true, value: '10', accessories: false })), { type: 'percent', value: 10, accessories: false })
+})
+
+test('redeemed credits come off after the discount, only as many as the bill needs', () => {
+  const rules = { per_visit: 10, redeem_at: 100, rupees: 1 }
+  const pick = ({ credits, creditDiscount, total }) => [credits, creditDiscount, total]
+  assert.deepEqual(pick(billTotals([s1, s2], adj({ value: '-10' }), rules)), [100, 100, 200])
+  assert.deepEqual(pick(billTotals([s2], adj({ value: '-89.5' }), rules)), [61, 60.5, 0])
+  assert.deepEqual(pick(billTotals([], adj({}), rules)), [0, 0, 0])
+  assert.deepEqual(pick(billTotals([s2], adj({}), { ...rules, rupees: 0.5 })), [100, 50, 100])
 })
 
 test('billing item lines', () => {
@@ -62,6 +71,25 @@ test('invoice text for WhatsApp and the printable page', () => {
   const html = invoiceHtml(inv)
   assert.ok(html.includes('LEVEL X &lt;Arena&gt;'))
   assert.ok(html.includes('00:25:12 played'))
+})
+
+test('redeemed credits have their own line on the bill and the WhatsApp text', () => {
+  const redeemed = { ...inv, credits_redeemed: 100, credit_discount: 100, total: 180 }
+  assert.deepEqual(reductionLines(redeemed), [{ label: 'Discount (10%)', amount: -30 }, { label: 'Credits redeemed (100)', amount: -100 }])
+  assert.deepEqual(reductionLines({ ...inv, adjustment: 0 }), [])
+  assert.ok(invoiceText(redeemed).includes('Discount (10%): −₹30.00\nCredits redeemed (100): −₹100.00'))
+  assert.ok(invoiceHtml({ ...redeemed, adjustment: 0 }).includes('<span>Credits redeemed (100)</span><span>−₹100.00</span>'))
+  assert.ok(!invoiceText(inv).includes('Credits'))
+})
+
+test('credits earned and the balance print under the total; walk-ins and older invoices have none', () => {
+  const withCredits = { ...inv, credits_earned: 10, credits_redeemed: 0, credits_balance: 30 }
+  assert.deepEqual(creditLines(withCredits), [{ label: 'Credits earned', value: '+10' }, { label: 'Credit balance', value: '30' }])
+  assert.ok(invoiceText(withCredits).endsWith('Thank you!\n\nCredits earned: +10\nCredit balance: 30'))
+  assert.ok(invoiceHtml(withCredits).includes('<span>Credit balance</span><span>30</span>'))
+  assert.deepEqual(creditLines({ ...inv, credits_earned: 0, credits_redeemed: 0, credits_balance: null }), [])
+  assert.deepEqual(creditLines(inv), [])
+  assert.ok(!invoiceHtml(inv).includes('Credit'))
 })
 
 test('the game played prints on the bill and the WhatsApp text; no game keeps the old line', () => {

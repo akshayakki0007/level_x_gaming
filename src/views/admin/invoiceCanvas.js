@@ -1,7 +1,7 @@
 // View (browser): the invoice drawn on a canvas in the same design as the invoice popup (InvoicePaper),
 // for the PDF sent on WhatsApp. Laid out twice: once to measure the height, once to draw.
 import { formatClock, formatMoney, formatSignedMoney } from '../../models/admin/stationSession.js'
-import { adjustmentLabel, timeRange } from '../../models/admin/billing.js'
+import { creditLines, reductionLines, timeRange } from '../../models/admin/billing.js'
 
 const W = 560 // CSS pixels, drawn at 2×
 export const SCALE = 2
@@ -118,12 +118,13 @@ function paint(ctx, inv, draw) {
     y += 10
   }
 
-  // Discount or extra charge.
-  if (inv.adjustment) {
+  // Discount or extra charge, and credits redeemed.
+  const reductions = reductionLines(inv)
+  if (reductions.length) {
     cut(y - 6)
     y += 20
     y = row(y, 'Subtotal', formatMoney(inv.subtotal)) + 6
-    y = row(y, adjustmentLabel(inv), formatSignedMoney(inv.adjustment)) + 6
+    for (const l of reductions) y = row(y, l.label, formatSignedMoney(l.amount)) + 6
   }
 
   // Total and the paid stamp.
@@ -146,6 +147,15 @@ function paint(ctx, inv, draw) {
     ctx.restore()
   }
   y += 26
+
+  // Loyalty credits.
+  const credits = creditLines(inv)
+  if (credits.length) {
+    cut(y)
+    y += 26
+    for (const l of credits) y = row(y, l.label, l.value) + 6
+    y += 6
+  }
   const cardBottom = y
   return { height: cardBottom + OUT, cardBottom }
 }

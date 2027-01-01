@@ -46,11 +46,23 @@ export function adjustmentSummary(adj, amount) {
   return amount < 0 ? `${formatMoney(amount)} discount applied` : `${formatSignedMoney(amount)} price increase applied`
 }
 
-export function billTotals(sessions, adj) {
+/**
+ * Loyalty credits used on a bill of `due` ₹, and the ₹ they take off: at most rules.redeem_at credits, and never more
+ * than the bill needs. Matches VisitCredits::redemption() in the API.
+ */
+export function creditRedemption(due, rules) {
+  const credits = Math.min(rules.redeem_at, Math.ceil(Number((due / rules.rupees).toFixed(4))))
+  return { credits, creditDiscount: round2(Math.min(due, credits * rules.rupees)) }
+}
+
+/** `redeem`: the credit rules when credits are being redeemed on this bill, else null. */
+export function billTotals(sessions, adj, redeem = null) {
   const gaming = round2(sessions.reduce((s, x) => s + x.play_amount, 0))
   const accessories = round2(sessions.reduce((s, x) => s + x.accessories_amount, 0))
   const adjustment = adjustmentAmount(gaming, accessories, adj)
-  return { gaming, accessories, subtotal: round2(gaming + accessories), adjustment, total: round2(Math.max(0, gaming + accessories + adjustment)) }
+  const due = round2(Math.max(0, gaming + accessories + adjustment))
+  const { credits, creditDiscount } = redeem ? creditRedemption(due, redeem) : { credits: 0, creditDiscount: 0 }
+  return { gaming, accessories, subtotal: round2(gaming + accessories), adjustment, credits, creditDiscount, total: round2(due - creditDiscount) }
 }
 
 export const toAdjustmentPayload = (adj) => ({ type: adj.percent ? 'percent' : 'flat', value: adjustmentValue(adj) ?? 0, accessories: adj.accessories })
@@ -71,6 +83,20 @@ export function adjustmentLabel(inv) {
   return inv.adjustment < 0 ? 'Discount' : 'Adjustment'
 }
 
+/** The discount and redeemed-credits lines under the stations: [{ label, amount }], empty when there are none. */
+export const reductionLines = (inv) => [
+  ...(inv.adjustment ? [{ label: adjustmentLabel(inv), amount: inv.adjustment }] : []),
+  ...(inv.credit_discount ? [{ label: `Credits redeemed (${inv.credits_redeemed})`, amount: -inv.credit_discount }] : []),
+]
+
+/** Loyalty credits under the total: [{ label, value }]; empty for walk-ins and invoices from before credits. */
+export const creditLines = (inv) => (inv.credits_earned || inv.credits_redeemed || inv.credits_balance
+  ? [
+    ...(inv.credits_earned ? [{ label: 'Credits earned', value: `+${inv.credits_earned}` }] : []),
+    { label: 'Credit balance', value: String(inv.credits_balance ?? 0) },
+  ]
+  : [])
+
 export const billedTo = (inv) => [inv.customer_name, inv.customer_phone && `(${inv.customer_phone})`].filter(Boolean).join(' ')
 
 /** Plain text for WhatsApp. */
@@ -82,9 +108,12 @@ export function invoiceText(inv) {
     out.push(`*${it.station}* (${it.game ? `${it.game} · ` : ''}${formatClock(it.played_seconds)} played)`)
     for (const l of it.lines) out.push(`  ${l.label}: ${formatMoney(l.amount)}`)
   }
-  if (inv.adjustment) out.push('', `${adjustmentLabel(inv)}: ${formatSignedMoney(inv.adjustment)}`)
+  const reductions = reductionLines(inv)
+  if (reductions.length) out.push('', ...reductions.map((l) => `${l.label}: ${formatSignedMoney(l.amount)}`))
   out.push('', `*Total: ${formatMoney(inv.total)}*`)
   if (inv.paid) out.push(`Paid by ${paymentLabel(inv.payment_mode)}. Thank you!`)
+  const credits = creditLines(inv)
+  if (credits.length) out.push('', ...credits.map((l) => `${l.label}: ${l.value}`))
   return out.join('\n')
 }
 
@@ -99,9 +128,10 @@ export function invoiceHtml(inv) {
       <small>${escapeHtml(it.type_name ?? '')} · ${it.game ? `${escapeHtml(it.game)} · ` : ''}${escapeHtml(timeRange(it.started_at, it.ended_at))} · ${formatClock(it.played_seconds)} played</small>
       ${it.lines.map((l) => `<div class="row"><span>${escapeHtml(l.label)}</span><span>${formatMoney(l.amount)}</span></div>`).join('')}
     </div>`).join('')
-  const adj = inv.adjustment
-    ? `<div class="row"><span>${escapeHtml(adjustmentLabel(inv))}</span><span>${formatSignedMoney(inv.adjustment)}</span></div>`
-    : ''
+  const adj = reductionLines(inv)
+    .map((l) => `<div class="row"><span>${escapeHtml(l.label)}</span><span>${formatSignedMoney(l.amount)}</span></div>`).join('')
+  const credits = creditLines(inv)
+    .map((l) => `<div class="row"><span>${escapeHtml(l.label)}</span><span>${escapeHtml(l.value)}</span></div>`).join('')
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(inv.number)}</title><style>
   body{font:13px/1.45 system-ui,sans-serif;color:#111;margin:0;padding:20px}main{max-width:380px;margin:auto}
   h1{font-size:18px;margin:0}.tag{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#555}
@@ -114,5 +144,6 @@ export function invoiceHtml(inv) {
   <hr>${items}${adj ? `<hr>${adj}` : ''}<hr>
   <div class="row total"><span>TOTAL</span><span>${formatMoney(inv.total)}</span></div>
   ${inv.paid ? `<div class="paid">Paid by ${escapeHtml(paymentLabel(inv.payment_mode))}</div>` : ''}
+  ${credits ? `<hr>${credits}` : ''}
   </main></body></html>`
 }

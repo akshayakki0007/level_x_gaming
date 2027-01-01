@@ -1,7 +1,7 @@
 // View: Reports → Daily Revenue (day / range) and Monthly Revenue (month / range, with `monthly`) — span picker, totals, and the invoice list. An invoice number opens the invoice;
 // the pencil corrects its customer or payment mode; the bin deletes it and sends its sessions back to Billing.
 import { useRevenueReportController } from '../../controllers/admin/useRevenueReportController.js'
-import { MONTHS, customerLabel, discountText, gamesLabel, paymentGroup, yearChoices } from '../../models/admin/revenueReport.js'
+import { MONTHS, customerLabel, discountText, discountTotal, gamesLabel, paymentGroup, yearChoices } from '../../models/admin/revenueReport.js'
 import { periodLabel } from '../../models/admin/usageReport.js'
 import { PAYMENT_MODES, paymentLabel } from '../../models/admin/billing.js'
 import { cleanPhone } from '../../models/admin/customers.js'
@@ -189,7 +189,7 @@ export function RevenueReportView({ monthly = false }) {
                     <td className={inv.games?.length ? undefined : 'adm-muted'}>{gamesLabel(inv)}</td>
                     <td className="ur-dur">{formatClock(inv.played_seconds)}</td>
                     <td className="is-num adm-muted">{formatMoney(inv.subtotal)}</td>
-                    <td className={`is-num${inv.adjustment < 0 ? ' is-red' : ''}`}>{discountText(inv)}</td>
+                    <td title={inv.credits_redeemed ? `Includes ${inv.credits_redeemed} credits redeemed` : undefined} className={`is-num${discountTotal(inv) < 0 ? ' is-red' : ''}`}>{discountText(inv)}</td>
                     <td className="is-num"><span className="rv-total">{formatMoney(inv.total)}</span></td>
                     <td><span className={`rv-pay is-${paymentGroup(inv.payment_mode).toLowerCase()}`} title={paymentLabel(inv.payment_mode)}>{paymentGroup(inv.payment_mode)}</span></td>
                     <td className="is-num">

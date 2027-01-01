@@ -751,7 +751,7 @@ select option { background: var(--card); }
 .bl-found-main { display: grid; min-width: 0; }
 .bl-found-main strong { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bl-found-main small { color: var(--muted); font-size: 12px; }
-.bl-found-stats { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0; }
+.bl-found-stats { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin: 0; }
 .bl-found-stats div { padding: 7px 8px; text-align: center; background: rgba(0, 0, 0, .2); border-radius: 8px; }
 .bl-found-stats dt { font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: .04em; }
 .bl-found-stats dd { margin: 2px 0 0; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -762,6 +762,7 @@ select option { background: var(--card); }
 .bl-found-main strong { font-size: 16px; line-height: 1.2; }
 .bl-found-main small { margin-top: 2px; }
 .bl-found-stats { gap: 8px; }
+.bl-credits { grid-column: 1 / -1; display: grid; gap: 6px; font-size: 12px; color: var(--muted); }
 .bl-found-stats div { padding: 8px 6px; }
 
 /* ---------- Reports → System Usage ---------- */

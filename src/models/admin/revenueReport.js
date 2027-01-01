@@ -5,7 +5,9 @@ import { formatClock, formatSignedMoney } from './stationSession.js'
 
 export const paymentGroup = (mode) => (mode === 'cash' ? 'Cash' : 'Online')
 
-export const discountText = (inv) => (inv.adjustment ? formatSignedMoney(inv.adjustment) : '—')
+/** Discount or extra charge together with any credits redeemed, in ₹ (negative = off the bill). */
+export const discountTotal = (inv) => Math.round((inv.adjustment - (inv.credit_discount ?? 0)) * 100) / 100
+export const discountText = (inv) => (discountTotal(inv) ? formatSignedMoney(discountTotal(inv)) : '—')
 
 export const customerLabel = (inv) => inv.customer_name || inv.customer_phone || 'Walk-in'
 
@@ -33,7 +35,7 @@ export const exportRows = (list) => [
   ['Invoice', 'Date', 'Time', 'Customer', 'Phone', 'Stations', 'Game', 'Played', 'Amount', 'Discount', 'Total', 'Payment'],
   ...list.map((i) => [
     i.number, i.date, i.time, customerLabel(i), i.customer_phone ?? '', (i.stations ?? []).join(', '), (i.games ?? []).join(', '), formatClock(i.played_seconds),
-    i.subtotal.toFixed(2), i.adjustment.toFixed(2), i.total.toFixed(2), paymentLabel(i.payment_mode),
+    i.subtotal.toFixed(2), discountTotal(i).toFixed(2), i.total.toFixed(2), paymentLabel(i.payment_mode),
   ]),
 ]
 

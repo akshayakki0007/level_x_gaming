@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Customer;
 use App\Models\GameSession;
 use App\Models\Invoice;
 use App\Models\Resource;
 use App\Services\CustomerDirectory;
 use App\Services\SessionPricing;
+use App\Services\VisitCredits;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -82,7 +84,9 @@ class BillingController extends Controller
     {
         [$data, $sessions] = $this->validated($request);
 
-        return ['invoice' => $this->build($data, $sessions, $this->nextNumber(), null)];
+        $built = $this->build($data, $sessions, $this->nextNumber(), null);
+
+        return ['invoice' => [...$built, ...$this->creditsAfter($built)]];
     }
 
     /** Mark as Paid: save the invoice and take its sessions off the Billing panel. */
@@ -102,8 +106,10 @@ class BillingController extends Controller
                     $invoice = Invoice::create([
                         ...collect($built)->only([
                             'number', 'customer_name', 'customer_phone', 'items', 'gaming_total', 'accessories_total', 'subtotal',
-                            'adjustment_type', 'adjustment_value', 'adjust_accessories', 'adjustment', 'total', 'payment_mode',
+                            'adjustment_type', 'adjustment_value', 'adjust_accessories', 'adjustment', 'total',
+                            'credits_redeemed', 'credit_discount', 'payment_mode',
                         ])->all(),
+                        'visit_credits' => VisitCredits::earned($built['gaming_total']),
                         'customer_id' => $customer?->id,
                         'customer_name' => $built['customer_name'] ?? $customer?->name,
                         'paid_at' => now(),
@@ -135,6 +141,7 @@ class BillingController extends Controller
             'adjustment.type' => ['required_with:adjustment', Rule::in(['flat', 'percent'])],
             'adjustment.value' => ['required_with:adjustment', 'numeric', 'min:-1000000', 'max:1000000'],
             'adjustment.accessories' => ['sometimes', 'boolean'],
+            'redeem_credits' => ['sometimes', 'boolean'],
             'customer_name' => ['nullable', 'string', 'max:100'],
             'customer_phone' => ['nullable', 'regex:/^\d{10}$/'],
             'payment_mode' => [$paying ? 'required' : 'nullable', Rule::in(self::PAYMENT_MODES)],
@@ -186,6 +193,9 @@ class BillingController extends Controller
         $name = trim((string) ($data['customer_name'] ?? '')) ?: $named?->customer_name;
         $now = now()->setTimezone(config('app.shop_timezone'));
 
+        $due = round(max(0, $gaming + $acc + $adjustment), 2);
+        [$credits, $creditDiscount] = ($data['redeem_credits'] ?? false) ? $this->redeem($phone, $due) : [0, 0.0];
+
         return [
             'number' => $number,
             'shop_name' => config('app.shop_name'),
@@ -201,10 +211,44 @@ class BillingController extends Controller
             'adjustment_value' => $value,
             'adjust_accessories' => $onAcc,
             'adjustment' => $adjustment,
-            'total' => round(max(0, $gaming + $acc + $adjustment), 2),
+            'credits_redeemed' => $credits,
+            'credit_discount' => $creditDiscount,
+            'total' => round($due - $creditDiscount, 2),
             'payment_mode' => $mode,
             'paid' => false,
         ];
+    }
+
+    /** What the draft invoice says about credits: earned and balance once it is paid; none for a walk-in. */
+    private function creditsAfter(array $built): array
+    {
+        $phone = $built['customer_phone'];
+        $customer = $phone ? Customer::where('phone', $phone)->withCredits()->first() : null;
+        if (! $customer && ! ($phone && $built['customer_name'])) { // not saved as a customer when paid
+            return ['credits_earned' => 0, 'credits_balance' => null];
+        }
+        $earned = VisitCredits::earned($built['gaming_total']);
+
+        return ['credits_earned' => $earned, 'credits_balance' => ($customer?->credits() ?? 0) + $earned - $built['credits_redeemed']];
+    }
+
+    /**
+     * Credits the customer with this phone uses on a bill of $due ₹, and the ₹ they take off.
+     * Their row is locked while paying, so two bills paid at once can't spend the same credits.
+     *
+     * @return array{0: int, 1: float}
+     */
+    private function redeem(?string $phone, float $due): array
+    {
+        $id = $phone ? Customer::where('phone', $phone)->lockForUpdate()->value('id') : null;
+        $balance = $id ? Customer::whereKey($id)->withCredits()->first()->credits() : 0;
+        if ($balance < VisitCredits::REDEEM_AT) {
+            throw ValidationException::withMessages([
+                'redeem_credits' => 'Credits can be redeemed from '.VisitCredits::REDEEM_AT.". This customer has $balance.",
+            ]);
+        }
+
+        return VisitCredits::redemption($due);
     }
 
     private function invoiceItem(GameSession $s): array

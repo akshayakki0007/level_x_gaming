@@ -11,7 +11,7 @@ const MIN_DIGITS = 3
 export function useCustomerLookup(phone, { onFound } = {}) {
   const onFoundRef = useRef(onFound)
   useEffect(() => { onFoundRef.current = onFound })
-  const [result, setResult] = useState({ phone: '', matches: [], defaultCredit: 0, failed: false })
+  const [result, setResult] = useState({ phone: '', matches: [], defaultCredit: 0, rules: null, failed: false })
   const active = phone.length >= MIN_DIGITS
 
   useEffect(() => {
@@ -23,11 +23,11 @@ export function useCustomerLookup(phone, { onFound } = {}) {
           if (!live) return
           // Only numbers that start with what was typed: "987" shouldn't match "...198765".
           const matches = d.customers.filter((c) => c.phone.startsWith(phone))
-          setResult({ phone, matches, defaultCredit: d.default_credit ?? 0, failed: false })
+          setResult({ phone, matches, defaultCredit: d.default_credit ?? 0, rules: d.credit_rules ?? null, failed: false })
           const exact = PHONE_RE.test(phone) && matches.find((c) => c.phone === phone)
           if (exact) onFoundRef.current?.(exact)
         })
-        .catch(() => { if (live) setResult({ phone, matches: [], defaultCredit: 0, failed: true }) })
+        .catch(() => { if (live) setResult({ phone, matches: [], defaultCredit: 0, rules: null, failed: true }) })
     }, DELAY)
     return () => { live = false; clearTimeout(t) }
   }, [phone, active])
@@ -41,5 +41,5 @@ export function useCustomerLookup(phone, { onFound } = {}) {
           : PHONE_RE.test(phone) ? 'new'
             : 'matches'
 
-  return { status, found, matches: status === 'matches' ? result.matches : [], defaultCredit: result.defaultCredit }
+  return { status, found, matches: status === 'matches' ? result.matches : [], defaultCredit: result.defaultCredit, rules: result.rules }
 }

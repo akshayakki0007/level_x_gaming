@@ -1,8 +1,10 @@
 // View: the invoice as printed (shop, number, customer, lines, discount, total). Used by the Billing popup and Daily Revenue.
 import { formatClock, formatMoney, formatSignedMoney } from '../../models/admin/stationSession.js'
-import { adjustmentLabel, billedTo, timeRange } from '../../models/admin/billing.js'
+import { billedTo, creditLines, reductionLines, timeRange } from '../../models/admin/billing.js'
 
 export function InvoicePaper({ inv }) {
+  const reductions = reductionLines(inv)
+  const credits = creditLines(inv)
   return (
     <article className="iv-paper">
       <header className="iv-head">
@@ -23,15 +25,21 @@ export function InvoicePaper({ inv }) {
           {it.lines.map((l) => <div key={l.label} className="iv-row"><span>{l.label}</span><span>{formatMoney(l.amount)}</span></div>)}
         </div>
       ))}
-      {inv.adjustment !== 0 && (
+      {reductions.length > 0 && (
         <>
           <div className="iv-cut" />
           <div className="iv-row"><span>Subtotal</span><span>{formatMoney(inv.subtotal)}</span></div>
-          <div className="iv-row"><span>{adjustmentLabel(inv)}</span><span>{formatSignedMoney(inv.adjustment)}</span></div>
+          {reductions.map((l) => <div key={l.label} className="iv-row"><span>{l.label}</span><span>{formatSignedMoney(l.amount)}</span></div>)}
         </>
       )}
       <div className="iv-cut" />
       <div className="iv-total"><span>Total:</span>{inv.paid && <em className="iv-stamp">Paid</em>}<strong>{formatMoney(inv.total)}</strong></div>
+      {credits.length > 0 && (
+        <>
+          <div className="iv-cut" />
+          {credits.map((l) => <div key={l.label} className="iv-row"><span>{l.label}</span><b>{l.value}</b></div>)}
+        </>
+      )}
     </article>
   )
 }

@@ -23,6 +23,21 @@ const SEARCH = 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35'
 const USER_CHECK = 'M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M8.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM17 11l2 2 4-4'
 const USER_PLUS = 'M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M8.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM20 8v6M23 11h-6'
 
+/** Loyalty credits of the customer being billed: redeem them, or how many more they need. */
+function Credits({ b, c, rules }) {
+  if (!b.canRedeem) {
+    return <small className="bl-credits">Earns {rules.per_visit} credits for this visit. {rules.redeem_at - c.credits} more needed to redeem.</small>
+  }
+  return (
+    <div className="bl-credits">
+      <label className="bl-check">
+        <input type="checkbox" checked={b.redeem} onChange={(e) => b.setRedeem(e.target.checked)} /> Redeem {rules.redeem_at} credits ({formatMoney(rules.redeem_at * rules.rupees)} off)
+      </label>
+      {b.redeem && b.totals.credits > 0 && <p className="bl-applied is-discount">{b.totals.credits} credits = {formatMoney(b.totals.creditDiscount)} off this bill</p>}
+    </div>
+  )
+}
+
 /** Under the phone box: matching customers while typing, then "found" or "new customer" at 10 digits. */
 function CustomerLookup({ b }) {
   const l = b.lookup
@@ -41,8 +56,10 @@ function CustomerLookup({ b }) {
         <dl className="bl-found-stats">
           <div><dt>Visits</dt><dd>{c.visits}</dd></div>
           <div><dt>Spent</dt><dd>{formatMoney(c.spent)}</dd></div>
-          <div><dt>Credit</dt><dd>{creditLabel(c, l.defaultCredit)}</dd></div>
+          <div><dt>Credits</dt><dd>{c.credits}</dd></div>
+          <div><dt>Credit limit</dt><dd>{creditLabel(c, l.defaultCredit)}</dd></div>
         </dl>
+        {l.rules && <Credits b={b} c={c} rules={l.rules} />}
       </div>
     )
   }

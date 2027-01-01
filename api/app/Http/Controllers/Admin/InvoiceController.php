@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Reports → Daily Revenue: paid invoices for a span of shop days with their totals.
@@ -25,7 +26,8 @@ class InvoiceController extends Controller
     {
         [$from, $end] = $this->shopDaySpan($request);
 
-        $invoices = Invoice::where('paid_at', '>=', $from->copy()->utc())
+        $invoices = Invoice::select('invoices.*')->withCreditBalance()
+            ->where('paid_at', '>=', $from->copy()->utc())
             ->where('paid_at', '<', $end->copy()->utc())
             ->orderByDesc('paid_at')->orderByDesc('id')
             ->get();
@@ -42,7 +44,8 @@ class InvoiceController extends Controller
                 'online' => round($total - $cash, 2),
                 'invoices' => $invoices->count(),
                 'bill_amount' => round((float) $invoices->sum('subtotal'), 2),
-                'discounts' => round(abs((float) $invoices->where('adjustment', '<', 0)->sum('adjustment')), 2),
+                // Credits redeemed are money off too.
+                'discounts' => round(abs((float) $invoices->where('adjustment', '<', 0)->sum('adjustment')) + (float) $invoices->sum('credit_discount'), 2),
             ],
             'invoices' => $invoices->map(fn (Invoice $i) => $this->present($i))->values(),
         ];
@@ -61,6 +64,12 @@ class InvoiceController extends Controller
         ]);
         $name = trim((string) ($data['customer_name'] ?? '')) ?: null;
         $phone = $data['customer_phone'] ?? null;
+        // The credits came out of this customer's balance, so the bill can't become someone else's.
+        if ($invoice->credits_redeemed > 0 && $phone !== $invoice->customer_phone) {
+            throw ValidationException::withMessages([
+                'customer_phone' => 'Credits were redeemed on this invoice, so its number can’t change. Delete the invoice and bill it again.',
+            ]);
+        }
         $customer = CustomerDirectory::forPhone($phone, $name);
 
         $invoice->update([
@@ -69,7 +78,7 @@ class InvoiceController extends Controller
             'customer_phone' => $phone,
             'payment_mode' => $data['payment_mode'],
         ]);
-        // The invoice's sessions count as visits for whoever it is billed to now.
+        // The invoice's sessions count as visits (and its credits are earned) for whoever it is billed to now.
         GameSession::where('invoice_id', $invoice->id)->update(['customer_id' => $customer?->id]);
 
         return ['invoice' => $this->present($invoice)];

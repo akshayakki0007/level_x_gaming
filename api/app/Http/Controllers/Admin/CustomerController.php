@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\GameSession;
 use App\Models\Setting;
+use App\Services\VisitCredits;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -13,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
- * Customer Details: the customer list with visits, time played and money spent (from finished sessions),
+ * Customer Details: the customer list with visits, time played and money spent (from finished sessions), loyalty credits,
  * add / edit / delete, a customer's visit history, and the shop's default credit limit.
  */
 class CustomerController extends Controller
@@ -30,6 +31,7 @@ class CustomerController extends Controller
         $search = trim($data['search'] ?? '');
 
         $customers = Customer::query()
+            ->withCredits()
             ->withCount(['sessions as visits' => fn ($q) => $q->where('status', 'done')])
             ->withSum(['sessions as played_seconds' => fn ($q) => $q->where('status', 'done')], 'played_seconds')
             ->withSum(['sessions as spent' => fn ($q) => $q->where('status', 'done')], 'amount')
@@ -47,6 +49,7 @@ class CustomerController extends Controller
                 'new_this_month' => Customer::where('created_at', '>=', now()->setTimezone(config('app.shop_timezone'))->startOfMonth())->count(),
             ],
             'default_credit' => $this->defaultCredit(),
+            'credit_rules' => VisitCredits::rules(),
         ];
     }
 
@@ -116,6 +119,7 @@ class CustomerController extends Controller
     private function withStats(Customer $c): Customer
     {
         return Customer::whereKey($c->id)
+            ->withCredits()
             ->withCount(['sessions as visits' => fn ($q) => $q->where('status', 'done')])
             ->withSum(['sessions as played_seconds' => fn ($q) => $q->where('status', 'done')], 'played_seconds')
             ->withSum(['sessions as spent' => fn ($q) => $q->where('status', 'done')], 'amount')
@@ -136,6 +140,7 @@ class CustomerController extends Controller
             'credit_limit' => $c->credit_limit === null ? null : (float) $c->credit_limit,
             'created_at' => $c->created_at->toIso8601ZuluString(),
             'visits' => (int) ($c->visits ?? 0),
+            'credits' => $c->credits(),
             'played_seconds' => (int) ($c->played_seconds ?? 0),
             'spent' => round((float) ($c->spent ?? 0), 2),
         ];
