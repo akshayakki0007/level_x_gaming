@@ -21,6 +21,30 @@ npm run build
 
 The finished site is written to `dist/`.
 
+## Going live: security checklist
+
+Set these in `api/.env` on the live server (your own PC can keep the development values):
+
+| Setting | Live value | Why |
+|---|---|---|
+| `APP_ENV` | `production` | turns off development behaviour |
+| `APP_DEBUG` | `false` | with `true`, an error page shows database details and file paths to anyone |
+| `LOG_LEVEL` | `warning` | don't write every request detail to the log |
+| `APP_URL` | `https://your-domain` | the API's real address |
+| `CORS_ALLOWED_ORIGINS` | `https://your-domain,https://www.your-domain` | only your site may call the API from a browser |
+| `ADMIN_PASSWORD` | 12+ characters, not used anywhere else | then run `php artisan db:seed` |
+| `APP_KEY` | a fresh `php artisan key:generate` | never reuse the development key |
+
+Also on the server:
+
+- **HTTPS only**: redirect `http://` to `https://`. Sign-in tokens must never travel unencrypted. The API then sends `Strict-Transport-Security` by itself.
+- Point the web server at `api/public` (never the `api` folder itself), so `.env` and the code can't be downloaded.
+- Send `/admin` and `/live/*` to `index.html` (the React app).
+- After changing `.env`: `php artisan config:cache` and `php artisan route:cache`.
+- Keep libraries patched: run `npm audit` and `composer audit` now and then, and update what they report.
+
+Already built in: hashed passwords, 5 login attempts a minute, 12-hour sign-in tokens, every admin route behind login, input checks and size limits, rate-limited public pages, CSV exports that can't run spreadsheet formulas, and security headers on every API response (no framing, no MIME sniffing, no referrer leaks, locked-down content policy).
+
 ## Code layout (MVC)
 
 ```

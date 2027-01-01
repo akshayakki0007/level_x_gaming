@@ -55,9 +55,26 @@ export const fmtPeak = (peak) => (peak ? `${pad(peak.hour)}:00 – ${pad((peak.h
 
 export const statusLabel = (s) => ({ done: 'Completed', running: 'Running', paused: 'Paused' })[s] ?? s
 
+// Our own "keep these digits as text" cell, e.g. ="9876543210" for phone numbers. Nothing else may start a formula.
+const TEXT_DIGITS = /^="\d+"$/
+// A negative amount such as -50 or -₹1,250.00 is data, not a formula.
+const NEGATIVE_AMOUNT = /^-[₹\d.,\s]+$/
+
+/**
+ * Stop a typed value being run as a spreadsheet formula when the CSV is opened (CSV / formula injection):
+ * a cell starting with = + - @ or a tab / carriage return gets a leading apostrophe, so Excel shows it as text.
+ */
+export function safeCell(v) {
+  if (TEXT_DIGITS.test(v) || NEGATIVE_AMOUNT.test(v)) return v
+  return /^[=+\-@\t\r]/.test(v) ? `'${v}` : v
+}
+
 /** Rows of cells → CSV text with a BOM, so Excel reads ₹ and – correctly. */
 export function toCsvText(lines) {
-  const cell = (v) => (/[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v)
+  const cell = (raw) => {
+    const v = safeCell(raw)
+    return /[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v
+  }
   return '\uFEFF' + lines.map((l) => l.map((v) => cell(String(v))).join(',')).join('\r\n')
 }
 

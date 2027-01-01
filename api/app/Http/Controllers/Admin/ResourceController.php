@@ -64,7 +64,7 @@ class ResourceController extends Controller
     public function reorder(Request $request): Response
     {
         $data = $request->validate([
-            'ids' => ['required', 'array', 'min:1'],
+            'ids' => ['required', 'array', 'min:1', 'max:500'],
             'ids.*' => ['integer', 'distinct', 'exists:resources,id'],
         ]);
 
@@ -80,7 +80,7 @@ class ResourceController extends Controller
     public function bulkDestroy(Request $request): Response
     {
         $data = $request->validate([
-            'ids' => ['required', 'array', 'min:1'],
+            'ids' => ['required', 'array', 'min:1', 'max:500'],
             'ids.*' => ['integer', 'distinct'],
         ]);
 

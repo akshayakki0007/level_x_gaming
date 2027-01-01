@@ -60,3 +60,18 @@ test('csv export', () => {
   assert.equal(lines[1], '26/12/2026,PS5 2,PlayStation (PS5),05:40 pm,06:30 pm,00:49:52,Completed')
   assert.equal(lines[2], '26/12/2026,"Wheel, ""A""",Steering Wheel,11:20 pm,—,00:01:00,Running')
 })
+
+test('CSV cells that would start a spreadsheet formula are made plain text', async () => {
+  const { safeCell, toCsvText } = await import('./usageReport.js')
+  assert.equal(safeCell('=HYPERLINK("http://evil","x")'), `'=HYPERLINK("http://evil","x")`)
+  assert.equal(safeCell('+91 98765'), `'+91 98765`)
+  assert.equal(safeCell('@SUM(A1)'), `'@SUM(A1)`)
+  assert.equal(safeCell('-2+3'), `'-2+3`)
+  assert.equal(safeCell('\tcmd'), `'\tcmd`)
+  // left alone: normal text, our phone-number cells and negative amounts
+  assert.equal(safeCell('Ravi'), 'Ravi')
+  assert.equal(safeCell('="9876543210"'), '="9876543210"')
+  assert.equal(safeCell('-50'), '-50')
+  assert.equal(safeCell('-₹1,250.00'), '-₹1,250.00')
+  assert.equal(toCsvText([['Name'], ['=1+1']]), '\uFEFFName\r\n\'=1+1')
+})
